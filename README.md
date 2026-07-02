@@ -4,7 +4,7 @@
 
 ### 一套浏览器里的 POD 印花实验室
 
-从 3D 形变对比、Mask 正片叠底，到多 Factory 批量出图。
+从 3D 形变双屏对比，到多 Factory 批量出图。
 原生 HTML / JavaScript 驱动，无构建步骤，打开即可工作。
 
 <p>
@@ -14,26 +14,18 @@
   <img alt="No build" src="https://img.shields.io/badge/Build-Not_Required-2ea44f?style=flat-square">
 </p>
 
-[进入 3D 对比](./auto-mesh/) · [进入 Mask 合成](./mask-multiply/) · [进入 Multi‑Factory](./batch-generator/)
+[进入 3D 对比](./auto-mesh/) · [进入 Multi‑Factory](./batch-generator/)
 
 </div>
 
 ![Multi-Factory 无限画布工作区](./docs/assets/multi-factory-workspace.png)
 
-## 三个工作区
+## 两个工作区
 
 | 工作区 | 解决什么问题 | 核心能力 |
 | --- | --- | --- |
 | [3D 形变双屏对比](./auto-mesh/) | 判断 3D 网格包裹是否比传统贴图更自然 | WebGL 网格、透视投影、褶皱收缩、左右联动对比 |
-| [Mask 正片叠底合成](./mask-multiply/) | 快速验证单个产品的遮罩和印花排版 | 灰度转 Alpha、平铺/拉伸、Multiply 光影融合 |
 | [Multi‑Factory 批量出图](./batch-generator/) | 让多套产品模板同时批量生产效果图 | 无限画布、独立 Factory、独立印花组、ZIP 导出 |
-
-<details>
-<summary><strong>查看主面板</strong></summary>
-
-![POD Mockup Editor 主面板](./docs/assets/dashboard.png)
-
-</details>
 
 ## Multi‑Factory：把模板当成生产线
 
@@ -61,14 +53,10 @@ Factory
 ```mermaid
 flowchart LR
     Home["主面板"] --> Compare["3D 形变双屏对比"]
-    Home --> Mask["Mask 正片叠底"]
     Home --> Batch["Multi-Factory 批量出图"]
 
     Compare --> C1["底图 + 印花"]
     C1 --> C2["WebGL 3D / 传统 Multiply"]
-
-    Mask --> M1["底图 + 黑白 Mask + 印花"]
-    M1 --> M2["Alpha 裁切 + 光影融合"]
 
     Batch --> B1["创建多个独立 Factory"]
     B1 --> B2["每 Factory：印花组 × 底图/Mask"]
@@ -77,24 +65,18 @@ flowchart LR
 
 ## 快速开始
 
-项目没有构建步骤。克隆后启动一个静态服务器即可：
+项目没有构建步骤。Windows 用户克隆项目后，直接双击 `clickme.bat`：
 
 ```bash
 git clone https://github.com/Spacexist/POD-Print-Template-Creation.git
 cd POD-Print-Template-Creation
-python -m http.server 8088
-```
-
-浏览器打开：
-
-```text
-http://127.0.0.1:8088/index.html
-```
-
-Windows 用户也可以直接双击：
-
-```text
 clickme.bat
+```
+
+启动器不依赖 Python、Node.js 或其他开发环境，会使用 Windows 自带的 PowerShell/.NET 在后台启动本地服务器，并自动用默认浏览器打开：
+
+```text
+http://127.0.0.1:8088/
 ```
 
 > 建议使用 Chrome 或 Edge。WebGL 与本地文件读取能力在现代 Chromium 浏览器中表现最佳。
@@ -103,12 +85,12 @@ clickme.bat
 
 ```text
 POD-Print-Template-Creation/
-├── index.html                  # 三功能主面板
+├── index.html                  # 双功能主面板
+├── clickme.bat                 # Windows 一键启动入口
+├── local-server.ps1            # PowerShell/.NET 本地静态服务器
 ├── auto-mesh/
 │   ├── index.html             # 3D 双屏对比 UI
 │   └── auto-mesh-generator.js # 网格生成逻辑
-├── mask-multiply/
-│   └── index.html             # Mask / Multiply 工作区
 ├── batch-generator/
 │   └── index.html             # Multi-Factory 无限画布
 ├── css/                       # 编辑器样式

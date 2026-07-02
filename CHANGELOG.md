@@ -1,10 +1,10 @@
 # POD Mockup Editor 开发日志
 
-## 2026-07-02：三工作流整理与 Multi-Factory 无限画布
+## 2026-07-02：双工作流整理与 Multi-Factory 无限画布
 
 ### 功能
 
-- 主面板明确拆分为 3D 形变双屏对比、Mask 正片叠底合成、Multi-Factory 批量出图三套工作流。
+- 主面板保留 3D 形变双屏对比与 Multi-Factory 批量出图两套核心工作流。
 - 批量出图升级为无限画布；支持多个独立 Factory、独立印花组、底图/Mask 配对、框内预览和单 Factory ZIP 下载。
 - Factory、配对和 Mask 支持拖放重组；新增点阵背景及鼠标邻近指数衰减放大效果。
 - Mask 留空时使用全白；底图与 Mask 尺寸不一致时直接报错并阻止导出。
@@ -12,8 +12,9 @@
 ### 整理
 
 - 站内入口改为相对路径，兼容 GitHub Pages 子目录部署。
-- 三个子系统统一提供“返回主面板”入口。
-- README 更新为三功能结构，并补充本地运行、部署及发布说明。
+- clickme.bat 改为使用 Windows 自带 PowerShell/.NET 启动服务器并自动打开浏览器，不依赖 Python。
+- 两个主工作区统一提供“返回主面板”入口。
+- README 更新为双功能结构，并补充无 Python 依赖的 Windows 一键启动说明。
 
 ## 2026-07-01：模板存储改为 IndexedDB
 
