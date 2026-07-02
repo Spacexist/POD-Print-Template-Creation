@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UV Mesh + WebGL 3D网格双重融合包裹形变演示 (双屏对比)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #151b26;
+      --accent: #36dda8;
+      --accent-hover: #2bbd8e;
+      --text: #f2fff9;
+      --text-muted: #8b9bb4;
+      --border: #242f41;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    header {
+      background-color: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    header h1::before {
+      content: '';
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background-color: var(--accent);
+      border-radius: 50%;
+    }
+
+
+    .back-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .back-link:hover {
+      color: var(--accent-hover);
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 360px;
+      background-color: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      overflow-y: auto;
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+      font-weight: 600;
+    }
+
+    .card {
+      background-color: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background-color: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    .btn:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background-color: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 0.5rem;
+      background-color: rgba(0,0,0,0.2);
+      padding: 0.25rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .btn-toggle {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-toggle.active {
+      background-color: var(--accent);
+      color: #000;
+    }
+
+    .slider-container {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      background: var(--border);
+      height: 6px;
+      border-radius: 3px;
+      outline: none;
+    }
+
+    .slider-value {
+      font-size: 0.85rem;
+      font-family: monospace;
+      width: 30px;
+      text-align: right;
+    }
+
+    /* 分屏主容器 */
+    .canvas-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #080b10;
+      padding: 1.5rem;
+      overflow-y: auto;
+    }
+
+    .canvas-pair {
+      display: flex;
+      gap: 2rem;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+    }
+
+    .canvas-column {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .canvas-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--accent);
+      background-color: rgba(54, 221, 168, 0.08);
+      padding: 0.4rem 1rem;
+      border-radius: 20px;
+      border: 1px solid rgba(54, 221, 168, 0.15);
+    }
+
+    .canvas-title.flat {
+      color: var(--text-muted);
+      background-color: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+      border-radius: 4px;
+      overflow: hidden;
+      max-width: 42vw;
+      max-height: 70vh;
+      aspect-ratio: 1 / 1;
+    }
+
+    #webgl-canvas-left, #webgl-canvas-right {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    #ui-canvas {
+      position: relative;
+      z-index: 2;
+      display: block;
+      cursor: crosshair;
+      width: 100%;
+      height: 100%;
+    }
+
+    .instructions {
+      margin-top: 1.5rem;
+      background-color: rgba(21, 27, 38, 0.85);
+      border: 1px solid var(--border);
+      padding: 0.75rem 1.5rem;
+      border-radius: 30px;
+      font-size: 0.85rem;
+      backdrop-filter: blur(10px);
+      pointer-events: none;
+      color: var(--accent);
+      box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+      z-index: 10;
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>UV Mesh + WebGL 3D网格双重融合包裹形变演示</h1>
+    <div style="display:flex; align-items:center; gap:1rem;">
+      <span style="font-size: 0.85rem; color: var(--text-muted);">
+        左右联动比对：Z轴透视+XY收缩双重融合 vs 传统平铺正片叠底
+      </span>
+      <a class="back-link" href="../index.html">← 返回主面板</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="sidebar">
+      <div>
+        <div class="section-title">第一步: 导入产品图</div>
+        <button class="btn btn-secondary" onclick="document.getElementById('upload-product').click()">
+          上传底图 (如白色/浅色皱毛毯)
+        </button>
+        <input type="file" id="upload-product" accept="image/*">
+        <button class="btn btn-secondary" style="margin-top: 0.5rem;" id="use-default-btn">
+          使用内置模拟皱折图
+        </button>
+      </div>
+
+      <div>
+        <div class="section-title">第二步: 网格密度切换</div>
+        <div class="card">
+          <div class="form-group">
+            <label>选择网格类型</label>
+            <div class="btn-group">
+              <button class="btn-toggle active" id="btn-mesh-6">6 × 6</button>
+              <button class="btn-toggle" id="btn-mesh-30">30 × 30</button>
+              <button class="btn-toggle" id="btn-mesh-100">100 × 100</button>
+              <button class="btn-toggle" id="btn-mesh-300">300 × 300</button>
+            </div>
+          </div>
+          <button class="btn btn-secondary" style="margin-top: 0.5rem;" id="reset-corners-btn">重置 4 角点边界</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">第三步: 算法控制参数</div>
+        <div class="card">
+          <div class="form-group">
+            <label>1. 3D包裹形变强度 (Wrap Intensity)</label>
+            <div class="slider-container">
+              <input type="range" id="bump-intensity" min="0" max="100" value="45">
+              <span class="slider-value" id="bump-val">45</span>
+            </div>
+            <p style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.25rem;">
+              拖动滑块，结合 Z轴透视纵深缩放 与 XY折痕法线聚拢 双重机制，实现温润平滑、绝不杂乱的包裹贴合效果。
+            </p>
+          </div>
+
+          <div style="margin-top: 1rem; display: flex; flex-direction: column; gap: 0.5rem; border-top: 1px solid var(--border); padding-top: 0.75rem;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+              <input type="checkbox" id="show-lines" checked>
+              <span>显示网格连接线</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+              <input type="checkbox" id="show-vertices" checked>
+              <span>显示顶点标记</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+              <input type="checkbox" id="apply-shading" checked>
+              <span>应用真实阴影融合 (Shadow Map)</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">第四步: 贴上印花测试</div>
+        <button class="btn" onclick="document.getElementById('upload-pattern').click()">
+          上传印花图案 (PNG)
+        </button>
+        <input type="file" id="upload-pattern" accept="image/*">
+        <button class="btn btn-secondary" style="margin-top: 0.5rem;" id="use-checkerboard-btn">
+          应用棋盘格贴图 (测试用)
+        </button>
+      </div>
+    </div>
+
+    <!-- 画布双屏展示区 -->
+    <div class="canvas-container">
+      <div class="canvas-pair">
+        <!-- 左屏: 动态双重融合包裹 -->
+        <div class="canvas-column">
+          <div class="canvas-title">✨ WebGL 3D 融合包裹弯曲 (平滑贴合折叠)</div>
+          <div class="canvas-wrapper">
+            <canvas id="webgl-canvas-left" width="600" height="600"></canvas>
+            <canvas id="ui-canvas" width="600" height="600"></canvas>
+          </div>
+        </div>
+
+        <!-- 右屏: 传统正片叠底 -->
+        <div class="canvas-column">
+          <div class="canvas-title flat">❌ 传统平铺正片叠底 (花纹完全笔直无弯曲)</div>
+          <div class="canvas-wrapper">
+            <canvas id="webgl-canvas-right" width="600" height="600"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="instructions" id="info-overlay">拖动左侧画面顶点进行透视调整，右侧会自动同步</div>
+    </div>
+  </main>
+
+  <script>
+    // ----------------------------------------------------
+    // GLSL Shaders：Z轴透视投影 + XY法线收缩 双重融合顶点着色器
+    // ----------------------------------------------------
+    const VS_SOURCE = `#version 300 es
+      in vec2 a_position;
+      in vec2 a_uv;
+
+      uniform vec2 u_resolution;
+      uniform sampler2D u_normalMap;
+      uniform float u_bump_intensity;
+
+      out vec2 v_product_uv;
+      out vec2 v_design_uv;
+
+      void main() {
+        vec2 screenUv = a_position / u_resolution;
+
+        // 1. 采样高度与法线方向
+        vec3 normData = texture(u_normalMap, screenUv).rgb;
+        vec2 normalXY = normData.rg * 2.0 - 1.0;
+        float height = normData.b / 255.0;       // 0..1 极光滑的高度值
+
+        // 2. 第一重融合：XY 折痕法线方向收缩 (使用非常温和的比例，仅作局部挤压辅助)
+        vec2 creaseNormal = vec2(0.0);
+        float len = length(normalXY);
+        if (len > 0.001) {
+          creaseNormal = normalXY / len;
+        }
+        float xySqueezeFactor = u_bump_intensity * 0.18; // 缩小拉扯范围，避免突变杂乱
+        vec2 squeezeOffset = creaseNormal * (1.0 - height) * xySqueezeFactor;
+        vec2 contractedPos = a_position + squeezeOffset;
+
+        // 3. 第二重融合：Z 轴真实高度位移
+        // valley (height=0) 往深处去，peak (height=1) 往外鼓
+        float z = (height - 0.5) * u_bump_intensity * 0.55;
+
+        // 4. 3D 摄像机投影 (透视除法)
+        float camDist = 450.0;
+        float perspectiveFactor = camDist / (camDist - z);
+
+        vec2 center = u_resolution * 0.5;
+        vec2 localPos = contractedPos - center;
+        vec2 projectedPos = localPos * perspectiveFactor + center;
+
+        gl_Position = vec4(
+          (projectedPos.x / u_resolution.x) * 2.0 - 1.0,
+          1.0 - (projectedPos.y / u_resolution.y) * 2.0,
+          0.0,
+          1.0
+        );
+
+        v_product_uv = vec2(projectedPos.x / u_resolution.x, projectedPos.y / u_resolution.y);
+        v_design_uv = a_uv;
+      }
+    `;
+
+    const FS_SOURCE = `#version 300 es
+      precision highp float;
+
+      uniform sampler2D u_product;
+      uniform sampler2D u_design;
+      uniform sampler2D u_normalMap;
+      uniform sampler2D u_shadow;
+
+      uniform float u_bump_intensity;
+      uniform float u_shadowOpacity;
+      uniform vec2 u_resolution;
+      uniform bool u_has_design;
+      uniform bool u_apply_shading;
+
+      in vec2 v_product_uv;
+      in vec2 v_design_uv;
+      out vec4 outColor;
+
+      void main() {
+        if (v_product_uv.x < 0.0 || v_product_uv.x > 1.0 || v_product_uv.y < 0.0 || v_product_uv.y > 1.0) {
+          outColor = vec4(0.08, 0.11, 0.16, 1.0);
+          return;
+        }
+
+        vec4 baseProduct = texture(u_product, v_product_uv);
+
+        if (!u_has_design) {
+          outColor = baseProduct;
+          return;
+        }
+
+        vec4 design = texture(u_design, v_design_uv);
+
+        vec3 lightFactor = vec3(1.0);
+        if (u_apply_shading) {
+          vec3 normal = texture(u_normalMap, v_product_uv).rgb * 2.0 - 1.0;
+
+          normal.xy *= (u_bump_intensity * 0.015);
+          normal = normalize(normal);
+
+          vec3 lightDir = normalize(vec3(-0.35, 0.45, 0.85));
+          float diffuse = dot(normal, lightDir);
+          float halfLambert = diffuse * 0.5 + 0.5;
+          float lambertLight = mix(0.5, 1.25, halfLambert);
+
+          vec3 shadowVal = texture(u_shadow, v_product_uv).rgb;
+          lightFactor = clamp(vec3(lambertLight) * shadowVal, vec3(0.0), vec3(1.5));
+        }
+
+        vec3 printedColor = design.rgb * lightFactor;
+        outColor = vec4(mix(baseProduct.rgb, printedColor, design.a), baseProduct.a);
+      }
+    `;
+
+    // ----------------------------------------------------
+    // GPU (WebGL) 贴图渲染管理类
+    // ----------------------------------------------------
+    class WebGLMockupRenderer {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.gl = canvas.getContext('webgl2', {
+          alpha: false,
+          antialias: true,
+          premultipliedAlpha: false
+        });
+        if (!this.gl) alert('WebGL 2.0 载入失败');
+
+        const gl = this.gl;
+        this.program = this.initProgram(VS_SOURCE, FS_SOURCE);
+        gl.useProgram(this.program);
+
+        this.positionBuffer = gl.createBuffer();
+        this.uvBuffer = gl.createBuffer();
+
+        this.uniforms = {
+          resolution: gl.getUniformLocation(this.program, 'u_resolution'),
+          bumpIntensity: gl.getUniformLocation(this.program, 'u_bump_intensity'),
+          shadowOpacity: gl.getUniformLocation(this.program, 'u_shadowOpacity'),
+          hasDesign: gl.getUniformLocation(this.program, 'u_has_design'),
+          applyShading: gl.getUniformLocation(this.program, 'u_apply_shading')
+        };
+
+        this.textures = {
+          product: this.createGLTexture(0, [255, 255, 255, 255]),
+          design: this.createGLTexture(1, [0, 0, 0, 0]),
+          normalMap: this.createGLTexture(2, [128, 128, 255, 255]),
+          shadow: this.createGLTexture(3, [255, 255, 255, 255])
+        };
+
+        gl.uniform1i(gl.getUniformLocation(this.program, 'u_product'), 0);
+        gl.uniform1i(gl.getUniformLocation(this.program, 'u_design'), 1);
+        gl.uniform1i(gl.getUniformLocation(this.program, 'u_normalMap'), 2);
+        gl.uniform1i(gl.getUniformLocation(this.program, 'u_shadow'), 3);
+
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      }
+
+      initProgram(vsSource, fsSource) {
+        const gl = this.gl;
+        const vs = gl.createShader(gl.VERTEX_SHADER);
+        gl.shaderSource(vs, vsSource);
+        gl.compileShader(vs);
+
+        if (!gl.getShaderParameter(vs, gl.COMPILE_STATUS)) {
+          console.error('Vertex Shader Compile Log:\n' + gl.getShaderInfoLog(vs));
+        }
+
+        const fs = gl.createShader(gl.FRAGMENT_SHADER);
+        gl.shaderSource(fs, fsSource);
+        gl.compileShader(fs);
+
+        if (!gl.getShaderParameter(fs, gl.COMPILE_STATUS)) {
+          console.error('Fragment Shader Compile Log:\n' + gl.getShaderInfoLog(fs));
+        }
+
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        return prog;
+      }
+
+      createGLTexture(unit, defaultColor = [255, 255, 255, 255]) {
+        const gl = this.gl;
+        const tex = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+        gl.texImage2D(
+          gl.TEXTURE_2D,
+          0,
+          gl.RGBA,
+          1,
+          1,
+          0,
+          gl.RGBA,
+          gl.UNSIGNED_BYTE,
+          new Uint8Array(defaultColor)
+        );
+        return tex;
+      }
+
+      updateTexture(name, source, unit) {
+        const gl = this.gl;
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, this.textures[name]);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      }
+
+      render(positions, uvs, vertexCount, options = {}) {
+        const gl = this.gl;
+        const w = this.canvas.width;
+        const h = this.canvas.height;
+
+        gl.viewport(0, 0, w, h);
+        gl.useProgram(this.program);
+
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+
+        const bgPos = new Float32Array([
+          0, 0,  w, 0,  0, h,
+          0, h,  w, 0,  w, h
+        ]);
+        const bgUV = new Float32Array([
+          0, 0,  1, 0,  0, 1,
+          0, 1,  1, 0,  1, 1
+        ]);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.positionBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, bgPos, gl.STREAM_DRAW);
+        const aPos = gl.getAttribLocation(this.program, 'a_position');
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.uvBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, bgUV, gl.STREAM_DRAW);
+        const aUV = gl.getAttribLocation(this.program, 'a_uv');
+        gl.enableVertexAttribArray(aUV);
+        gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, 0, 0);
+
+        gl.uniform2f(this.uniforms.resolution, w, h);
+        gl.uniform1i(this.uniforms.hasDesign, 0);
+        gl.uniform1f(this.uniforms.bumpIntensity, 0.0);
+
+        gl.clearColor(0.08, 0.11, 0.16, 1.0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+        if (options.hasDesign) {
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.positionBuffer);
+          gl.bufferData(gl.ARRAY_BUFFER, positions, gl.DYNAMIC_DRAW);
+          gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+          gl.bindBuffer(gl.ARRAY_BUFFER, this.uvBuffer);
+          gl.bufferData(gl.ARRAY_BUFFER, uvs, gl.DYNAMIC_DRAW);
+          gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, 0, 0);
+
+          gl.uniform1f(this.uniforms.bumpIntensity, options.bumpIntensity ?? 0.0);
+          gl.uniform1f(this.uniforms.shadowOpacity, 0.85);
+          gl.uniform1i(this.uniforms.hasDesign, 1);
+          gl.uniform1i(this.uniforms.applyShading, options.applyShading ? 1 : 0);
+
+          gl.drawArrays(gl.TRIANGLES, 0, vertexCount);
+        }
+      }
+    }
+
+    // ----------------------------------------------------
+    // UV Mesh 控制点与细分算法类
+    // ----------------------------------------------------
+    class AutoMeshGenerator {
+      static createInitialGrid(corners, rows, cols) {
+        const { tl, tr, br, bl } = corners;
+        const grid = [];
+
+        for (let r = 0; r <= rows; r++) {
+          const row = [];
+          const v = r / rows;
+          for (let c = 0; c <= cols; c++) {
+            const u = c / cols;
+            const x = (1 - u) * (1 - v) * tl.x +
+                      u * (1 - v) * tr.x +
+                      u * v * br.x +
+                      (1 - u) * v * bl.x;
+
+            const y = (1 - u) * (1 - v) * tl.y +
+                      u * (1 - v) * tr.y +
+                      u * v * br.y +
+                      (1 - u) * v * bl.y;
+
+            const isEdge = r === 0 || r === rows || c === 0 || c === cols;
+            row.push({ x, y, u, v, isEdge });
+          }
+          grid.push(row);
+        }
+        return grid;
+      }
+
+      static subdivideGrid(controlGrid, targetRows = 30, targetCols = 30) {
+        const ctrlRows = controlGrid.length - 1;
+        const ctrlCols = controlGrid[0].length - 1;
+
+        const catmullRom = (p0, p1, p2, p3, t) => {
+          const t2 = t * t;
+          const t3 = t2 * t;
+          return 0.5 * (
+            (2 * p1) +
+            (-p0 + p2) * t +
+            (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 +
+            (-p0 + 3 * p1 - 3 * p2 + p3) * t3
+          );
+        };
+
+        const interpolateCoord = (rFloat, cFloat, key) => {
+          const rInt = Math.floor(rFloat);
+          const rRatio = rFloat - rInt;
+          const cInt = Math.floor(cFloat);
+          const cRatio = cFloat - cInt;
+
+          const getPt = (r, c) => {
+            const pr = Math.min(ctrlRows, Math.max(0, r));
+            const pc = Math.min(ctrlCols, Math.max(0, c));
+            return controlGrid[pr][pc][key];
+          };
+
+          const colPoints = [];
+          for (let offsetC = -1; offsetC <= 2; offsetC++) {
+            const c = cInt + offsetC;
+            const p0 = getPt(rInt - 1, c);
+            const p1 = getPt(rInt, c);
+            const p2 = getPt(rInt + 1, c);
+            const p3 = getPt(rInt + 2, c);
+            colPoints.push(catmullRom(p0, p1, p2, p3, rRatio));
+          }
+
+          return catmullRom(colPoints[0], colPoints[1], colPoints[2], colPoints[3], cRatio);
+        };
+
+        const denseGrid = [];
+        for (let r = 0; r <= targetRows; r++) {
+          const row = [];
+          const v = r / targetRows;
+          const rFloat = v * ctrlRows;
+
+          for (let c = 0; c <= targetCols; c++) {
+            const u = c / targetCols;
+            const cFloat = u * ctrlCols;
+
+            const x = interpolateCoord(rFloat, cFloat, 'x');
+            const y = interpolateCoord(rFloat, cFloat, 'y');
+
+            row.push({ x, y, u, v });
+          }
+          denseGrid.push(row);
+        }
+        return denseGrid;
+      }
+
+      static convertGridToTriangles(denseGrid) {
+        const rows = denseGrid.length - 1;
+        const cols = denseGrid[0].length - 1;
+        const totalVertices = rows * cols * 6;
+
+        const positions = new Float32Array(totalVertices * 2);
+        const uvs = new Float32Array(totalVertices * 2);
+        let idx = 0;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const p0 = denseGrid[r][c];
+            const p1 = denseGrid[r][c + 1];
+            const p2 = denseGrid[r + 1][c + 1];
+            const p3 = denseGrid[r + 1][c];
+
+            const tris = [p0, p1, p3, p1, p2, p3];
+            tris.forEach(pt => {
+              positions[idx * 2] = pt.x;
+              positions[idx * 2 + 1] = pt.y;
+              uvs[idx * 2] = pt.u;
+              uvs[idx * 2 + 1] = pt.v;
+              idx++;
+            });
+          }
+        }
+        return { positions, uvs, count: totalVertices };
+      }
+    }
+
+    // ----------------------------------------------------
+    // 前端控制与 Canvas 驱动层
+    // ----------------------------------------------------
+    const uiCanvas = document.getElementById('ui-canvas');
+    const uiCtx = uiCanvas.getContext('2d');
+
+    const webglCanvasLeft = document.getElementById('webgl-canvas-left');
+    const webglCanvasRight = document.getElementById('webgl-canvas-right');
+
+    let glRendererLeft = null;
+    let glRendererRight = null;
+    let productImage = null;
+    let patternImage = null;
+    let normalMapCanvas = null;
+
+    let corners = [];
+    let controlGrid = null;
+    let denseGrid = null;
+    let gridSize = 6;
+
+    let draggedPoint = null;
+    let draggedCornerIdx = -1;
+
+    function generateMockWrinkleImage() {
+      const w = 600;
+      const h = 600;
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = w;
+      tempCanvas.height = h;
+      const tempCtx = tempCanvas.getContext('2d');
+
+      const imgData = tempCtx.createImageData(w, h);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const idx = (y * w + x) * 4;
+          const wave1 = Math.sin(x * 0.015 + y * 0.01) * Math.cos(y * 0.012 - x * 0.005);
+          const wave2 = Math.sin(x * 0.035 - y * 0.025) * 0.25;
+          const noise = (Math.random() - 0.5) * 0.015;
+
+          const val = 210 + (wave1 + wave2 + noise) * 35;
+
+          imgData.data[idx] = val;
+          imgData.data[idx + 1] = val;
+          imgData.data[idx + 2] = val;
+          imgData.data[idx + 3] = 255;
+        }
+      }
+      tempCtx.putImageData(imgData, 0, 0);
+
+      const img = new Image();
+      img.src = tempCanvas.toDataURL();
+      img.onload = () => {
+        setProductImage(img);
+      };
+    }
+
+    function separableBoxBlur(src, dst, w, h, radius) {
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let sum = 0;
+          let count = 0;
+          for (let k = -radius; k <= radius; k++) {
+            const px = Math.min(w - 1, Math.max(0, x + k));
+            sum += src[y * w + px];
+            count++;
+          }
+          dst[y * w + x] = sum / count;
+        }
+      }
+      const temp = new Float32Array(dst);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let sum = 0;
+          let count = 0;
+          for (let k = -radius; k <= radius; k++) {
+            const py = Math.min(h - 1, Math.max(0, y + k));
+            sum += temp[py * w + x];
+            count++;
+          }
+          dst[y * w + x] = sum / count;
+        }
+      }
+    }
+
+    function processMapsAndTextures(img, width, height) {
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = width;
+      tempCanvas.height = height;
+      const tempCtx = tempCanvas.getContext('2d');
+      tempCtx.drawImage(img, 0, 0);
+      const source = tempCtx.getImageData(0, 0, width, height);
+      const data = source.data;
+
+      const gray = new Float32Array(width * height);
+      for (let i = 0; i < data.length; i += 4) {
+        gray[i / 4] = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114);
+      }
+
+      // ★ 核心改进 1: 将模糊半径从 12 直接扩大到 28
+      // 这能过滤掉所有微观抖动与局部的杂乱变化，仅捕获最圆润温和的宏观大波浪折皱
+      const blurred = new Float32Array(width * height);
+      separableBoxBlur(gray, blurred, width, height, 28);
+
+      normalMapCanvas = document.createElement('canvas');
+      normalMapCanvas.width = width;
+      normalMapCanvas.height = height;
+      const normalCtx = normalMapCanvas.getContext('2d');
+      const normalImage = normalCtx.createImageData(width, height);
+      const normalData = normalImage.data;
+
+      const shadowCanvas = document.createElement('canvas');
+      shadowCanvas.width = width;
+      shadowCanvas.height = height;
+      const shadowCtx = shadowCanvas.getContext('2d');
+      const shadowImage = shadowCtx.createImageData(width, height);
+      const shadowData = shadowImage.data;
+
+      const step = 6;
+      const scale = 0.85;
+
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const idx = (y * width + x) * 4;
+
+          const leftX = Math.min(width - 1, Math.max(0, x - step));
+          const rightX = Math.min(width - 1, Math.max(0, x + step));
+          const gx = (blurred[y * width + rightX] - blurred[y * width + leftX]) / 255.0;
+
+          const topY = Math.min(height - 1, Math.max(0, y - step));
+          const bottomY = Math.min(height - 1, Math.max(0, y + step));
+          const gy = (blurred[bottomY * width + x] - blurred[topY * width + x]) / 255.0;
+
+          let nx = -gx * scale;
+          let ny = -gy * scale;
+          let nz = 2.0 * step / width;
+
+          let len = Math.hypot(nx, ny, nz);
+          if (len > 0) {
+            nx /= len; ny /= len; nz /= len;
+          } else {
+            nx = 0; ny = 0; nz = 1;
+          }
+
+          normalData[idx]     = Math.round((nx * 0.5 + 0.5) * 255);
+          normalData[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+          normalData[idx + 2] = Math.round(blurred[y * width + x]);
+          normalData[idx + 3] = 255;
+
+          const originalLum = gray[y * width + x];
+          const shadowVal = Math.min(255, Math.max(0, 195 + (originalLum - 215) * 1.6));
+          shadowData[idx]     = shadowVal;
+          shadowData[idx + 1] = shadowVal;
+          shadowData[idx + 2] = shadowVal;
+          shadowData[idx + 3] = 255;
+        }
+      }
+
+      normalCtx.putImageData(normalImage, 0, 0);
+      shadowCtx.putImageData(shadowImage, 0, 0);
+
+      window.normalAndHeightData = normalData; // 保存法线和高度图数据至全局
+
+      glRendererLeft.updateTexture('product', img, 0);
+      glRendererLeft.updateTexture('normalMap', normalMapCanvas, 2);
+      glRendererLeft.updateTexture('shadow', shadowCanvas, 3);
+
+      glRendererRight.updateTexture('product', img, 0);
+      glRendererRight.updateTexture('normalMap', normalMapCanvas, 2);
+      glRendererRight.updateTexture('shadow', shadowCanvas, 3);
+    }
+
+    function setProductImage(img) {
+      productImage = img;
+      const width = img.naturalWidth || img.width;
+      const height = img.naturalHeight || img.height;
+
+      webglCanvasLeft.width = width;
+      webglCanvasLeft.height = height;
+      webglCanvasRight.width = width;
+      webglCanvasRight.height = height;
+      uiCanvas.width = width;
+      uiCanvas.height = height;
+
+      const wrappers = document.querySelectorAll('.canvas-wrapper');
+      wrappers.forEach(wrap => {
+        wrap.style.width = width + 'px';
+        wrap.style.height = height + 'px';
+      });
+
+      glRendererLeft = new WebGLMockupRenderer(webglCanvasLeft);
+      glRendererRight = new WebGLMockupRenderer(webglCanvasRight);
+
+      processMapsAndTextures(img, width, height);
+
+      if (patternImage) {
+        glRendererLeft.updateTexture('design', patternImage, 1);
+        glRendererRight.updateTexture('design', patternImage, 1);
+      }
+
+      corners = [
+        { x: 0, y: 0 },
+        { x: width, y: 0 },
+        { x: width, y: height },
+        { x: 0, y: height }
+      ];
+
+      calculateGrid();
+      draw();
+    }
+
+    function getDeformedVertex(x, y) {
+      if (!window.normalAndHeightData || !productImage) {
+        return { x, y };
+      }
+      const width = productImage.naturalWidth || productImage.width;
+      const height = productImage.naturalHeight || productImage.height;
+
+      const px = Math.min(width - 1, Math.max(0, Math.round(x)));
+      const py = Math.min(height - 1, Math.max(0, Math.round(y)));
+      const idx = (py * width + px) * 4;
+
+      const nx = (window.normalAndHeightData[idx] / 255.0) * 2.0 - 1.0;
+      const ny = (window.normalAndHeightData[idx + 1] / 255.0) * 2.0 - 1.0;
+      const h = window.normalAndHeightData[idx + 2] / 255.0;
+
+      // 1. XY 折痕法线方向收缩 (与顶点着色器完全一致)
+      let creaseNormalX = 0;
+      let creaseNormalY = 0;
+      const len = Math.hypot(nx, ny);
+      if (len > 0.001) {
+        creaseNormalX = nx / len;
+        creaseNormalY = ny / len;
+      }
+      const bumpSlider = parseFloat(document.getElementById('bump-intensity').value);
+      const squeezeFactor = bumpSlider * 0.18;
+      const squeezeX = creaseNormalX * (1.0 - h) * squeezeFactor;
+      const squeezeY = creaseNormalY * (1.0 - h) * squeezeFactor;
+      const cx = x + squeezeX;
+      const cy = y + squeezeY;
+
+      // 2. Z 轴深度透视 (与顶点着色器完全一致)
+      const z = (h - 0.5) * bumpSlider * 0.55;
+      const camDist = 450.0;
+      const perspectiveFactor = camDist / (camDist - z);
+
+      const centerX = width * 0.5;
+      const centerY = height * 0.5;
+      const localX = cx - centerX;
+      const localY = cy - centerY;
+      const projectedX = localX * perspectiveFactor + centerX;
+      const projectedY = localY * perspectiveFactor + centerY;
+
+      return { x: projectedX, y: projectedY };
+    }
+
+    function calculateGrid() {
+      if (corners.length < 4) return;
+
+      const cornersObj = {
+        tl: corners[0],
+        tr: corners[1],
+        br: corners[2],
+        bl: corners[3]
+      };
+
+      controlGrid = AutoMeshGenerator.createInitialGrid(cornersObj, 6, 6);
+      const subDiv = gridSize === 6 ? 6 : (gridSize === 30 ? 30 : (gridSize === 100 ? 100 : 300));
+      denseGrid = AutoMeshGenerator.subdivideGrid(controlGrid, subDiv, subDiv);
+    }
+
+    function draw() {
+      if (glRendererLeft && denseGrid) {
+        const { positions, uvs, count } = AutoMeshGenerator.convertGridToTriangles(denseGrid);
+        const bumpSlider = parseFloat(document.getElementById('bump-intensity').value);
+        const bumpIntensity = bumpSlider;
+        const applyShading = document.getElementById('apply-shading').checked;
+
+        glRendererLeft.render(positions, uvs, count, {
+          hasDesign: patternImage !== null,
+          bumpIntensity: bumpIntensity,
+          applyShading: applyShading
+        });
+      }
+
+      if (glRendererRight && denseGrid) {
+        const { positions, uvs, count } = AutoMeshGenerator.convertGridToTriangles(denseGrid);
+        const applyShading = document.getElementById('apply-shading').checked;
+
+        glRendererRight.render(positions, uvs, count, {
+          hasDesign: patternImage !== null,
+          bumpIntensity: 0.0,
+          applyShading: applyShading
+        });
+      }
+
+      uiCtx.clearRect(0, 0, uiCanvas.width, uiCanvas.height);
+
+      if (controlGrid && denseGrid) {
+        const showLines = document.getElementById('show-lines').checked;
+        const showVertices = document.getElementById('show-vertices').checked;
+
+        if (showLines) {
+          if (gridSize <= 100) {
+            const drawGrid = (gridSize > 6) ? denseGrid : controlGrid;
+            uiCtx.strokeStyle = gridSize > 6 ? 'rgba(54, 221, 168, 0.45)' : 'rgba(255, 255, 255, 0.35)';
+            uiCtx.lineWidth = gridSize > 6 ? 1 : 1.5;
+
+            // 绘制水平折线
+            for (let r = 0; r < drawGrid.length; r++) {
+              uiCtx.beginPath();
+              const startPt = getDeformedVertex(drawGrid[r][0].x, drawGrid[r][0].y);
+              uiCtx.moveTo(startPt.x, startPt.y);
+              for (let c = 1; c < drawGrid[r].length; c++) {
+                const pt = getDeformedVertex(drawGrid[r][c].x, drawGrid[r][c].y);
+                uiCtx.lineTo(pt.x, pt.y);
+              }
+              uiCtx.stroke();
+            }
+            // 绘制垂直折线
+            for (let c = 0; c < drawGrid[0].length; c++) {
+              uiCtx.beginPath();
+              const startPt = getDeformedVertex(drawGrid[0][c].x, drawGrid[0][c].y);
+              uiCtx.moveTo(startPt.x, startPt.y);
+              for (let r = 1; r < drawGrid.length; r++) {
+                const pt = getDeformedVertex(drawGrid[r][c].x, drawGrid[r][c].y);
+                uiCtx.lineTo(pt.x, pt.y);
+              }
+              uiCtx.stroke();
+            }
+          } else {
+            // gridSize 为 300 时，绘制 600 条全精度线会卡顿，所以这里我们以每 10 格抽取一条线（30x30的线框）绘制，
+            // 但是每条线都是通过连接 300 个细分拟合点画出来的超平滑曲线！
+            uiCtx.strokeStyle = 'rgba(54, 221, 168, 0.35)';
+            uiCtx.lineWidth = 1.0;
+            const step = 10;
+
+            // 水平超平滑折线
+            for (let r = 0; r < denseGrid.length; r += step) {
+              uiCtx.beginPath();
+              const startPt = getDeformedVertex(denseGrid[r][0].x, denseGrid[r][0].y);
+              uiCtx.moveTo(startPt.x, startPt.y);
+              for (let c = 1; c < denseGrid[r].length; c++) {
+                const pt = getDeformedVertex(denseGrid[r][c].x, denseGrid[r][c].y);
+                uiCtx.lineTo(pt.x, pt.y);
+              }
+              uiCtx.stroke();
+            }
+            // 垂直超平滑折线
+            for (let c = 0; c < denseGrid[0].length; c += step) {
+              uiCtx.beginPath();
+              const startPt = getDeformedVertex(denseGrid[0][c].x, denseGrid[0][c].y);
+              uiCtx.moveTo(startPt.x, startPt.y);
+              for (let r = 1; r < denseGrid.length; r++) {
+                const pt = getDeformedVertex(denseGrid[r][c].x, denseGrid[r][c].y);
+                uiCtx.lineTo(pt.x, pt.y);
+              }
+              uiCtx.stroke();
+            }
+          }
+        }
+
+        if (showVertices) {
+          if (gridSize === 6) {
+            for (let r = 0; r < controlGrid.length; r++) {
+              for (let c = 0; c < controlGrid[r].length; c++) {
+                const pt = controlGrid[r][c];
+                uiCtx.fillStyle = pt.isEdge ? '#ff4b5c' : '#2d8cf0';
+                uiCtx.beginPath();
+                uiCtx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
+                uiCtx.fill();
+                uiCtx.strokeStyle = '#fff';
+                uiCtx.lineWidth = 1;
+                uiCtx.stroke();
+              }
+            }
+          } else if (gridSize === 30) {
+            for (let r = 0; r < denseGrid.length; r++) {
+              for (let c = 0; c < denseGrid[r].length; c++) {
+                const rawPt = denseGrid[r][c];
+                const pt = getDeformedVertex(rawPt.x, rawPt.y);
+                uiCtx.fillStyle = 'rgba(54, 221, 168, 0.4)';
+                uiCtx.beginPath();
+                uiCtx.arc(pt.x, pt.y, 1.5, 0, Math.PI * 2);
+                uiCtx.fill();
+              }
+            }
+          }
+        }
+      }
+
+      if (corners.length === 4) {
+        uiCtx.fillStyle = '#36dda8';
+        uiCtx.strokeStyle = '#fff';
+        uiCtx.lineWidth = 2;
+        corners.forEach((corner, idx) => {
+          uiCtx.beginPath();
+          uiCtx.arc(corner.x, corner.y, 8, 0, Math.PI * 2);
+          uiCtx.fill();
+          uiCtx.stroke();
+
+          uiCtx.fillStyle = '#000';
+          uiCtx.font = 'bold 10px monospace';
+          uiCtx.textAlign = 'center';
+          uiCtx.textBaseline = 'middle';
+          uiCtx.fillText(idx + 1, corner.x, corner.y);
+        });
+      }
+    }
+
+    function createCheckerboardPattern() {
+      const w = 512;
+      const h = 512;
+      const tempCanvas = document.createElement('canvas');
+      tempCanvas.width = w;
+      tempCanvas.height = h;
+      const tempCtx = tempCanvas.getContext('2d');
+
+      const size = 32;
+      for (let y = 0; y < h; y += size) {
+        for (let x = 0; x < w; x += size) {
+          const isEven = (Math.floor(x / size) + Math.floor(y / size)) % 2 === 0;
+          tempCtx.fillStyle = isEven ? '#1a1f2c' : '#36dda8';
+          tempCtx.fillRect(x, y, size, size);
+        }
+      }
+
+      tempCtx.strokeStyle = '#ff3366';
+      tempCtx.lineWidth = 5;
+      tempCtx.strokeRect(0, 0, w, h);
+      tempCtx.beginPath();
+      tempCtx.moveTo(0, h/2); tempCtx.lineTo(w, h/2);
+      tempCtx.moveTo(w/2, 0); tempCtx.lineTo(w/2, h);
+      tempCtx.stroke();
+
+      const img = new Image();
+      img.src = tempCanvas.toDataURL();
+      img.onload = () => {
+        patternImage = img;
+        if (glRendererLeft) glRendererLeft.updateTexture('design', img, 1);
+        if (glRendererRight) glRendererRight.updateTexture('design', img, 1);
+        draw();
+      };
+    }
+
+    function setupInteractions() {
+      uiCanvas.addEventListener('mousedown', (e) => {
+        const rect = uiCanvas.getBoundingClientRect();
+        const scaleX = uiCanvas.width / rect.width;
+        const scaleY = uiCanvas.height / rect.height;
+        const mx = (e.clientX - rect.left) * scaleX;
+        const my = (e.clientY - rect.top) * scaleY;
+
+        for (let i = 0; i < corners.length; i++) {
+          const dist = Math.hypot(corners[i].x - mx, corners[i].y - my);
+          if (dist < 15) {
+            draggedCornerIdx = i;
+            return;
+          }
+        }
+
+        if (controlGrid) {
+          let closestPt = null;
+          let minDist = Infinity;
+          for (let r = 0; r < controlGrid.length; r++) {
+            for (let c = 0; c < controlGrid[r].length; c++) {
+              const pt = controlGrid[r][c];
+              const dist = Math.hypot(pt.x - mx, pt.y - my);
+              if (dist < minDist) {
+                minDist = dist;
+                closestPt = { r, c };
+              }
+            }
+          }
+          if (minDist < 25) {
+            draggedPoint = closestPt;
+            return;
+          }
+        }
+      });
+
+      uiCanvas.addEventListener('mousemove', (e) => {
+        if (draggedCornerIdx === -1 && !draggedPoint) return;
+
+        const rect = uiCanvas.getBoundingClientRect();
+        const scaleX = uiCanvas.width / rect.width;
+        const scaleY = uiCanvas.height / rect.height;
+        const mx = (e.clientX - rect.left) * scaleX;
+        const my = (e.clientY - rect.top) * scaleY;
+
+        if (draggedCornerIdx !== -1) {
+          corners[draggedCornerIdx].x = Math.max(0, Math.min(uiCanvas.width, mx));
+          corners[draggedCornerIdx].y = Math.max(0, Math.min(uiCanvas.height, my));
+          calculateGrid();
+        } else if (draggedPoint) {
+          const subDiv = gridSize === 6 ? 6 : (gridSize === 30 ? 30 : (gridSize === 100 ? 100 : 300));
+          denseGrid = AutoMeshGenerator.subdivideGrid(controlGrid, subDiv, subDiv);
+        }
+        draw();
+      });
+
+      window.addEventListener('mouseup', () => {
+        draggedCornerIdx = -1;
+        draggedPoint = null;
+      });
+    }
+
+    function setupControls() {
+      document.getElementById('bump-intensity').addEventListener('input', (e) => {
+        document.getElementById('bump-val').textContent = e.target.value;
+        draw();
+      });
+
+      document.getElementById('show-lines').checked = false; // 默认不开启网格线，突出包裹视觉
+      document.getElementById('show-lines').addEventListener('change', draw);
+      document.getElementById('show-vertices').addEventListener('change', draw);
+      document.getElementById('apply-shading').addEventListener('change', draw);
+
+      const btn6 = document.getElementById('btn-mesh-6');
+      const btn30 = document.getElementById('btn-mesh-30');
+      const btn100 = document.getElementById('btn-mesh-100');
+      const btn300 = document.getElementById('btn-mesh-300');
+
+      btn6.addEventListener('click', () => {
+        if (gridSize === 6) return;
+        gridSize = 6;
+        btn6.classList.add('active');
+        btn30.classList.remove('active');
+        btn100.classList.remove('active');
+        btn300.classList.remove('active');
+        calculateGrid();
+        draw();
+      });
+
+      btn30.addEventListener('click', () => {
+        if (gridSize === 30) return;
+        gridSize = 30;
+        btn30.classList.add('active');
+        btn6.classList.remove('active');
+        btn100.classList.remove('active');
+        btn300.classList.remove('active');
+        calculateGrid();
+        draw();
+      });
+
+      btn100.addEventListener('click', () => {
+        if (gridSize === 100) return;
+        gridSize = 100;
+        btn100.classList.add('active');
+        btn6.classList.remove('active');
+        btn30.classList.remove('active');
+        btn300.classList.remove('active');
+        calculateGrid();
+        draw();
+      });
+
+      btn300.addEventListener('click', () => {
+        if (gridSize === 300) return;
+        gridSize = 300;
+        btn300.classList.add('active');
+        btn6.classList.remove('active');
+        btn30.classList.remove('active');
+        btn100.classList.remove('active');
+        calculateGrid();
+        draw();
+      });
+
+      document.getElementById('upload-product').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.src = event.target.result;
+          img.onload = () => setProductImage(img);
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('upload-pattern').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.src = event.target.result;
+          img.onload = () => {
+            patternImage = img;
+            if (glRendererLeft) glRendererLeft.updateTexture('design', img, 1);
+            if (glRendererRight) glRendererRight.updateTexture('design', img, 1);
+            draw();
+          };
+        };
+        reader.readAsDataURL(file);
+      });
+
+      document.getElementById('use-default-btn').addEventListener('click', generateMockWrinkleImage);
+      document.getElementById('use-checkerboard-btn').addEventListener('click', createCheckerboardPattern);
+      document.getElementById('reset-corners-btn').addEventListener('click', () => {
+        if (productImage) setProductImage(productImage);
+      });
+    }
+
+    setupInteractions();
+    setupControls();
+    generateMockWrinkleImage();
+    setTimeout(createCheckerboardPattern, 200);
+  </script>
+</body>
+</html>

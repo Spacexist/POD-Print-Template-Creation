@@ -1,0 +1,18 @@
+# Local rollback snapshots
+*.before-*
+*.pre-*-backup.html
+
+# Generated exports and archives
+*.zip
+downloads/
+exports/
+
+# Dependencies and caches
+node_modules/
+.cache/
+
+# Logs and OS metadata
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

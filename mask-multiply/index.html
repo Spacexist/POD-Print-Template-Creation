@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>智能遮罩正片叠底排版系统 (Mask-Multiply Mockup)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #151b26;
+      --accent: #36dda8;
+      --accent-hover: #2bbd8e;
+      --text: #f2fff9;
+      --text-muted: #8b9bb4;
+      --border: #242f41;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    header {
+      background-color: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    header h1::before {
+      content: '';
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      background-color: var(--accent);
+      border-radius: 50%;
+    }
+
+
+    .back-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .back-link:hover {
+      color: var(--accent-hover);
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .sidebar {
+      width: 380px;
+      background-color: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      overflow-y: auto;
+    }
+
+    .section-title {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 0.75rem;
+      font-weight: 600;
+    }
+
+    .card {
+      background-color: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+
+    .form-group {
+      margin-bottom: 1rem;
+    }
+
+    .form-group:last-child {
+      margin-bottom: 0;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 0.75rem 1rem;
+      background-color: var(--accent);
+      color: #000;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    .btn:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background-color: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 0.5rem;
+      background-color: rgba(0,0,0,0.2);
+      padding: 0.25rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .btn-toggle {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-toggle.active {
+      background-color: var(--accent);
+      color: #000;
+    }
+
+    .slider-container {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      background: var(--border);
+      height: 6px;
+      border-radius: 3px;
+      outline: none;
+    }
+
+    .slider-value {
+      font-size: 0.85rem;
+      font-family: monospace;
+      width: 45px;
+      text-align: right;
+    }
+
+    .color-picker-container {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 6px;
+      cursor: pointer;
+      background: none;
+    }
+
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+
+    .color-hex {
+      font-family: monospace;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    /* 右侧画布显示区 */
+    .canvas-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #080b10;
+      padding: 2rem;
+      overflow-y: auto;
+    }
+
+    .canvas-wrapper {
+      position: relative;
+      box-shadow: 0 30px 60px rgba(0, 0, 0, 0.6);
+      border-radius: 6px;
+      overflow: hidden;
+      max-width: 85%;
+      max-height: 80vh;
+      aspect-ratio: 1 / 1;
+    }
+
+    #main-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background-color: #000;
+    }
+
+    .bottom-bar {
+      margin-top: 1.5rem;
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      padding: 0.75rem 2rem;
+      border-radius: 30px;
+      display: flex;
+      align-items: center;
+      gap: 2rem;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+    }
+
+    .switch-container {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 26px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: var(--border);
+      transition: .3s;
+      border-radius: 34px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 4px;
+      bottom: 4px;
+      background-color: white;
+      transition: .3s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(24px);
+      background-color: #000;
+    }
+
+    .switch-label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    input[type="file"] {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>智能遮罩正片叠底排版系统</h1>
+    <div style="display:flex; align-items:center; gap:1rem;">
+      <span style="font-size: 0.85rem; color: var(--text-muted);">
+        自动黑白遮罩转换 + 智能正片叠底排版
+      </span>
+      <a class="back-link" href="../index.html">← 返回主面板</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="sidebar">
+      <!-- 第一步: 底图导入 -->
+      <div>
+        <div class="section-title">第一步: 导入底图</div>
+        <div class="card">
+          <button class="btn btn-secondary" onclick="document.getElementById('upload-product').click()">
+            上传产品底图
+          </button>
+          <input type="file" id="upload-product" accept="image/*">
+        </div>
+      </div>
+
+      <!-- 第二步: 遮罩导入 -->
+      <div>
+        <div class="section-title">第二步: 导入黑白遮罩图</div>
+        <div class="card">
+          <button class="btn btn-secondary" onclick="document.getElementById('upload-mask').click()">
+            上传黑白遮罩 (JPG/PNG)
+          </button>
+          <input type="file" id="upload-mask" accept="image/*">
+          <p style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.5rem;">
+            系统会自动提取图像亮度：白色区域代表贴图区，黑色代表不贴图透明区。
+          </p>
+        </div>
+      </div>
+
+      <!-- 第三步: 印花排版 -->
+      <div>
+        <div class="section-title">第三步: 导入印花图案</div>
+        <div class="card">
+          <button class="btn" onclick="document.getElementById('upload-pattern').click()">
+            上传印花设计图 (PNG)
+          </button>
+          <input type="file" id="upload-pattern" accept="image/*">
+
+          <div class="form-group" style="margin-top: 1rem;">
+            <label>贴图填充模式</label>
+            <div class="btn-group">
+              <button class="btn-toggle active" id="btn-mode-repeat">平铺重复</button>
+              <button class="btn-toggle" id="btn-mode-stretch">拉伸铺满</button>
+            </div>
+          </div>
+
+          <div class="form-group" id="tile-size-group" style="margin-top: 1rem;">
+            <label>平铺单元尺寸</label>
+            <div class="slider-container">
+              <input type="range" id="tile-size" min="15" max="300" value="80">
+              <span class="slider-value" id="tile-size-val">80px</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 重置 -->
+      <button class="btn btn-secondary" id="btn-reset-demo" style="margin-top: 1rem;">重置为内置演示数据</button>
+    </div>
+
+    <!-- 右侧画布区 -->
+    <div class="canvas-container">
+      <div class="canvas-wrapper">
+        <canvas id="main-canvas" width="600" height="600"></canvas>
+      </div>
+
+      <!-- 底部对比栏 -->
+      <div class="bottom-bar">
+        <label class="switch-container">
+          <span class="switch">
+            <input type="checkbox" id="enable-multiply" checked>
+            <span class="slider"></span>
+          </span>
+          <span class="switch-label">开启正片叠底 (融合折痕阴影)</span>
+        </label>
+        <div style="font-size: 0.8rem; color: var(--text-muted);">
+          关闭后显示纯扁平贴图，方便比对融合效果
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ----------------------------------------------------
+    // 核心参数与状态管理
+    // ----------------------------------------------------
+    const canvas = document.getElementById('main-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let imgProduct = null;      // 产品底图
+    let imgMask = null;         // 用户上传的遮罩图
+    let imgPattern = null;      // 印花图
+
+    let processedMaskCanvas = null; // 处理后的带透明通道遮罩Canvas
+    let fillMode = 'repeat';        // repeat | stretch
+
+    // ----------------------------------------------------
+    // 自动黑白遮罩转透明通道算法
+    // ----------------------------------------------------
+    function processMaskToAlpha(maskImg) {
+      const w = maskImg.naturalWidth || maskImg.width;
+      const h = maskImg.naturalHeight || maskImg.height;
+
+      const mCanvas = document.createElement('canvas');
+      mCanvas.width = w;
+      mCanvas.height = h;
+      const mCtx = mCanvas.getContext('2d');
+      mCtx.drawImage(maskImg, 0, 0);
+
+      const imgData = mCtx.getImageData(0, 0, w, h);
+      const data = imgData.data;
+
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+
+        // 计算亮度 (灰度平均值)
+        const lum = (r + g + b) / 3.0;
+
+        // 将亮度作为 Alpha 透明通道 (白色255代表全不透明贴图，黑色0代表全透明不贴图)
+        data[i + 3] = Math.round(lum);
+
+        // 将 RGB 全部刷成纯白，因为只需要透明度轮廓进行 source-in 混合
+        data[i]     = 255;
+        data[i + 1] = 255;
+        data[i + 2] = 255;
+      }
+
+      mCtx.putImageData(imgData, 0, 0);
+      return mCanvas;
+    }
+
+    // ----------------------------------------------------
+    // 主绘制流水线
+    // ----------------------------------------------------
+    function render() {
+      if (!imgProduct) return;
+
+      const w = canvas.width;
+      const h = canvas.height;
+
+      // 1. 清空并绘制底层产品图
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(imgProduct, 0, 0, w, h);
+
+      // 如果没有导入印花，就只留底图即可
+      if (!imgPattern || !processedMaskCanvas) return;
+
+      // 2. 在离线/临时画布上绘制被遮罩裁剪的印花区域
+      const offCanvas = document.createElement('canvas');
+      offCanvas.width = w;
+      offCanvas.height = h;
+      const offCtx = offCanvas.getContext('2d');
+
+      // (a) 绘制转换后的透明遮罩
+      offCtx.drawImage(processedMaskCanvas, 0, 0, w, h);
+
+      // (b) 设置合成模式为 source-in，后续绘制的内容只会保留在遮罩的白色透明通道里
+      offCtx.globalCompositeOperation = 'source-in';
+
+      // (c) 绘制印花图案 (透明度完全遵循遮罩)
+
+      // (d) 绘制印花图案
+      if (fillMode === 'stretch') {
+        offCtx.drawImage(imgPattern, 0, 0, w, h);
+      } else {
+        // 平铺重复
+        const tileSize = parseInt(document.getElementById('tile-size').value, 10);
+
+        // 创建保持长宽比例的微缩 Canvas 进行平铺
+        const tileCanvas = document.createElement('canvas');
+        tileCanvas.width = tileSize;
+        // 保持比例计算高度
+        const ratio = imgPattern.naturalHeight / imgPattern.naturalWidth || imgPattern.height / imgPattern.width;
+        tileCanvas.height = tileSize * ratio;
+
+        const tileCtx = tileCanvas.getContext('2d');
+        tileCtx.drawImage(imgPattern, 0, 0, tileCanvas.width, tileCanvas.height);
+
+        const pattern = offCtx.createPattern(tileCanvas, 'repeat');
+        offCtx.fillStyle = pattern;
+        offCtx.fillRect(0, 0, w, h);
+      }
+
+      // 3. 将离线裁剪后的贴图图层贴回到主画布上
+      const enableMultiply = document.getElementById('enable-multiply').checked;
+
+      if (enableMultiply) {
+        // 开启正片叠底：贴图的色彩会自动融入底图白布的皱褶明暗中！
+        ctx.globalCompositeOperation = 'multiply';
+      } else {
+        // 关闭正片叠底：纯扁平贴图
+        ctx.globalCompositeOperation = 'source-over';
+      }
+
+      ctx.drawImage(offCanvas, 0, 0);
+
+      // 还原合成模式，防止影响其他层绘制
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    // ----------------------------------------------------
+    // 内置演示数据生成
+    // ----------------------------------------------------
+    function initDemoData() {
+      // 1. 模拟生成带有皱褶的白布底图
+      const w = 600;
+      const h = 600;
+      const pCanvas = document.createElement('canvas');
+      pCanvas.width = w;
+      pCanvas.height = h;
+      const pCtx = pCanvas.getContext('2d');
+      const pData = pCtx.createImageData(w, h);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const idx = (y * w + x) * 4;
+          // 生成圆润大波浪褶皱阴影
+          const wave1 = Math.sin(x * 0.015 + y * 0.01) * Math.cos(y * 0.012 - x * 0.005);
+          const wave2 = Math.sin(x * 0.035 - y * 0.025) * 0.25;
+          const val = 210 + (wave1 + wave2) * 35;
+
+          pData.data[idx] = val;
+          pData.data[idx + 1] = val;
+          pData.data[idx + 2] = val;
+          pData.data[idx + 3] = 255;
+        }
+      }
+      pCtx.putImageData(pData, 0, 0);
+
+      imgProduct = new Image();
+      imgProduct.src = pCanvas.toDataURL();
+      imgProduct.onload = () => {
+        // 2. 模拟生成一个黑白遮罩图：中间是一个圆滑的大衣服形状或心形
+        const mCanvas = document.createElement('canvas');
+        mCanvas.width = w;
+        mCanvas.height = h;
+        const mCtx = mCanvas.getContext('2d');
+        // 背景填黑 (不贴图区域)
+        mCtx.fillStyle = '#000000';
+        mCtx.fillRect(0, 0, w, h);
+        // 中间画一个大白圆心 + 矩形组合（模拟一件圆领 T 恤）
+        mCtx.fillStyle = '#ffffff';
+        // T恤身体
+        mCtx.fillRect(150, 180, 300, 320);
+        // T恤袖子
+        mCtx.beginPath();
+        mCtx.moveTo(150, 180);
+        mCtx.lineTo(70, 240);
+        mCtx.lineTo(110, 290);
+        mCtx.lineTo(150, 250);
+        mCtx.fill();
+
+        mCtx.beginPath();
+        mCtx.moveTo(450, 180);
+        mCtx.lineTo(530, 240);
+        mCtx.lineTo(490, 290);
+        mCtx.lineTo(450, 250);
+        mCtx.fill();
+
+        // 领口圆抠除 (画黑色)
+        mCtx.fillStyle = '#000000';
+        mCtx.beginPath();
+        mCtx.arc(300, 180, 55, 0, Math.PI, false);
+        mCtx.fill();
+
+        imgMask = new Image();
+        imgMask.src = mCanvas.toDataURL();
+        imgMask.onload = () => {
+          processedMaskCanvas = processMaskToAlpha(imgMask);
+
+          // 3. 模拟生成一个彩色几何印花
+          const patCanvas = document.createElement('canvas');
+          patCanvas.width = 128;
+          patCanvas.height = 128;
+          const patCtx = patCanvas.getContext('2d');
+
+          // 绘制几何色块
+          patCtx.fillStyle = '#36dda8';
+          patCtx.fillRect(0, 0, 128, 128);
+
+          patCtx.fillStyle = '#ff2e63';
+          patCtx.beginPath();
+          patCtx.arc(32, 32, 28, 0, Math.PI*2);
+          patCtx.arc(96, 32, 28, 0, Math.PI*2);
+          patCtx.arc(32, 96, 28, 0, Math.PI*2);
+          patCtx.arc(96, 96, 28, 0, Math.PI*2);
+          patCtx.fill();
+
+          patCtx.fillStyle = '#f9d56e';
+          patCtx.beginPath();
+          patCtx.arc(64, 64, 24, 0, Math.PI*2);
+          patCtx.fill();
+
+          imgPattern = new Image();
+          imgPattern.src = patCanvas.toDataURL();
+          imgPattern.onload = () => {
+            render();
+          }
+        }
+      }
+    }
+
+    // ----------------------------------------------------
+    // 页面交互事件绑定
+    // ----------------------------------------------------
+    function setupEvents() {
+      // 1. 底图上传
+      document.getElementById('upload-product').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.src = event.target.result;
+          img.onload = () => {
+            imgProduct = img;
+            render();
+          };
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // 2. 遮罩上传
+      document.getElementById('upload-mask').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.src = event.target.result;
+          img.onload = () => {
+            imgMask = img;
+            processedMaskCanvas = processMaskToAlpha(img);
+            render();
+          };
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // 3. 印花上传
+      document.getElementById('upload-pattern').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.src = event.target.result;
+          img.onload = () => {
+            imgPattern = img;
+            render();
+          };
+        };
+        reader.readAsDataURL(file);
+      });
+
+      // 4. 排版模式切换
+      const btnRepeat = document.getElementById('btn-mode-repeat');
+      const btnStretch = document.getElementById('btn-mode-stretch');
+      const tileSizeGroup = document.getElementById('tile-size-group');
+
+      btnRepeat.addEventListener('click', () => {
+        if (fillMode === 'repeat') return;
+        fillMode = 'repeat';
+        btnRepeat.classList.add('active');
+        btnStretch.classList.remove('active');
+        tileSizeGroup.style.display = 'block';
+        render();
+      });
+
+      btnStretch.addEventListener('click', () => {
+        if (fillMode === 'stretch') return;
+        fillMode = 'stretch';
+        btnStretch.classList.add('active');
+        btnRepeat.classList.remove('active');
+        tileSizeGroup.style.display = 'none';
+        render();
+      });
+
+      // 5. 尺寸滑块
+      document.getElementById('tile-size').addEventListener('input', (e) => {
+        document.getElementById('tile-size-val').textContent = e.target.value + 'px';
+        render();
+      });
+
+      // 8. 正片叠底开关
+      document.getElementById('enable-multiply').addEventListener('change', render);
+
+      // 9. 重置演示数据
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        document.getElementById('tile-size').value = 80;
+        document.getElementById('tile-size-val').textContent = '80px';
+        fillMode = 'repeat';
+        btnRepeat.classList.add('active');
+        btnStretch.classList.remove('active');
+        tileSizeGroup.style.display = 'block';
+        document.getElementById('enable-multiply').checked = true;
+        initDemoData();
+      });
+    }
+
+    // ----------------------------------------------------
+    // 入口初始化
+    // ----------------------------------------------------
+    setupEvents();
+    initDemoData();
+  </script>
+</body>
+</html>
