@@ -1,11 +1,8 @@
-<div align="center">
+# POD Print Lab & Free Canvas
 
-# POD Print Template Creation
-
-### 一套浏览器里的 POD 印花实验室
-
-从 3D 形变双屏对比，到多 Factory 批量出图。
-原生 HTML / JavaScript 驱动，无构建步骤，打开即可工作。
+### 一套运行在浏览器里的轻量级 POD 印花实验室与自由协作画布
+从 3D 形变双屏对比，到多 Factory 批量生产线，再到 100% 解锁框架限制的自由画布协作区。
+**原生 HTML / Vanilla JS 驱动 · 零构建编译步骤 · 打开即可秒速工作**
 
 <p>
   <img alt="WebGL" src="https://img.shields.io/badge/WebGL-3D_Mesh-990000?style=flat-square&logo=webgl&logoColor=white">
@@ -14,113 +11,63 @@
   <img alt="No build" src="https://img.shields.io/badge/Build-Not_Required-2ea44f?style=flat-square">
 </p>
 
-[进入 3D 对比](./auto-mesh/) · [进入 Multi‑Factory](./batch-generator/)
+---
 
-</div>
+## 🚀 三个核心工作区
 
-![Multi-Factory 无限画布工作区](./docs/assets/multi-factory-workspace.png)
+| 工作区 | 解决什么痛点 | 核心底层能力 |
+| :--- | :--- | :--- |
+| **[3D 形变双屏对比](./auto-mesh/)** | 判断印花在 3D 面料表面的贴合度与拉伸褶皱是否真实 | WebGL 顶点位移、透视投影、线框模式、双屏联动对比 |
+| **[Multi-Factory 批量出图](./batch-generator/)** | 实现多条模板流水线的同时预览、生成与 ZIP 批量打包 | 无限画布拖拽布局、底图与 Mask 配对渲染、JSZip 多线并行导出 |
+| **[Free Canvas 自由画布](./free-canvas/)** | 无源本地协作板，可嵌套展示大厂网页与拖入运行本地 HTML 组件 | Chrome DNR 拦截扩展、Iframe 深度冻结机制、Blob URL 瞬时封装 |
 
-## 两个工作区
+---
 
-| 工作区 | 解决什么问题 | 核心能力 |
-| --- | --- | --- |
-| [3D 形变双屏对比](./auto-mesh/) | 判断 3D 网格包裹是否比传统贴图更自然 | WebGL 网格、透视投影、褶皱收缩、左右联动对比 |
-| [Multi‑Factory 批量出图](./batch-generator/) | 让多套产品模板同时批量生产效果图 | 无限画布、独立 Factory、独立印花组、ZIP 导出 |
+## 🎨 Free Canvas: 纯前端自由画布
+`free-canvas` 是一个专为提高协作和工具集成打造的轻量级画板：
+* **静态秒开**：无任何 Node/PowerShell 后端服务，双击 `clickme.bat` 直接在本地拉起。
+* **本地 HTML 拖入即用**：支持直接将本地编写的小工具（时钟、表单、自制前端）拖入画布，通过 `Blob URL` 瞬时在安全沙箱内封装实例化，地址栏显示其文件名，随用随删，内存安全回收。
+* **高阶 Chrome 原生解锁插件**：内置 Manifest V3 解锁扩展（`extension/`），自动在 Chrome 底层网络栈抹除网页防嵌套 `X-Frame-Options` 与 `CSP` 响应头，完美共享浏览器 Cookie 与登录态。
+* **链接/弹窗跳转锁死**：扩展程序自带拦截器，自动捕获 Iframe 内所有的 `target="_blank"` 属性与 `window.open` 调用，强制重定向在卡片内打开，防止弹出外层浏览器标签页。
+* **网页深度冻结 (Freeze)**：默认处于 Frozen 状态，展示精致的磨砂遮罩与 `🔒 按下 F 键 解冻组件` 小药丸，屏蔽一切干扰拖拽的网页鼠标事件。按下 F 键聚焦瞬间解冻进入交互，按 ESC 退出。
 
-## Multi‑Factory：把模板当成生产线
+---
 
-每个 Factory 都是一套完整且互不干扰的生产单元：
-
-```text
-Factory
-├── 独立印花文件夹
-├── 底图 / Mask 配对 01
-├── 底图 / Mask 配对 02
-├── ...
-├── 框内预览与印花变换
-└── 独立 ZIP 下载
-```
-
-- 从左侧拖入“空白 Factory”，即可在无限画布创建新生产线。
-- 新 Factory 默认包含一组空配对；Mask 留空时自动按全白处理。
-- 底图与 Mask 必须像素尺寸完全一致，不一致会立即报错并阻止导出。
-- 配对和 Mask 可以拖出 Factory，也可以拖入其他 Factory 重新组织。
-- 空格 + 左键或中键平移，滚轮以鼠标为中心缩放。
-- 点阵背景在鼠标附近按距离指数衰减放大，远处自然恢复。
-
-## 工作流
-
-```mermaid
-flowchart LR
-    Home["主面板"] --> Compare["3D 形变双屏对比"]
-    Home --> Batch["Multi-Factory 批量出图"]
-
-    Compare --> C1["底图 + 印花"]
-    C1 --> C2["WebGL 3D / 传统 Multiply"]
-
-    Batch --> B1["创建多个独立 Factory"]
-    B1 --> B2["每 Factory：印花组 × 底图/Mask"]
-    B2 --> B3["预览并下载 ZIP"]
-```
-
-## 快速开始
-
-项目没有构建步骤。Windows 用户克隆项目后，直接双击 `clickme.bat`：
-
-```bash
-git clone https://github.com/Spacexist/POD-Print-Template-Creation.git
-cd POD-Print-Template-Creation
-clickme.bat
-```
-
-启动器不依赖 Python、Node.js 或其他开发环境，会使用 Windows 自带的 PowerShell/.NET 在后台启动本地服务器，并自动用默认浏览器打开：
-
-```text
-http://127.0.0.1:8088/
-```
-
-> 建议使用 Chrome 或 Edge。WebGL 与本地文件读取能力在现代 Chromium 浏览器中表现最佳。
-
-## 技术结构
+## 📦 技术架构
 
 ```text
 POD-Print-Template-Creation/
-├── index.html                  # 双功能主面板
-├── clickme.bat                 # Windows 一键启动入口
-├── local-server.ps1            # PowerShell/.NET 本地静态服务器
-├── auto-mesh/
-│   ├── index.html             # 3D 双屏对比 UI
-│   └── auto-mesh-generator.js # 网格生成逻辑
-├── batch-generator/
-│   └── index.html             # Multi-Factory 无限画布
-├── css/                       # 编辑器样式
-├── js/                        # 渲染、模板、导出与 IndexedDB
-├── shaders/                   # WebGL Shader
-├── templates/                 # 模板资源
-├── test-materials/            # 测试素材
-├── docs/assets/               # README 界面预览
-└── CHANGELOG.md               # 开发记录
+├── index.html                   # 导航主控制面板
+├── README.md                    # 本说明文件
+├── auto-mesh/                   # 工作区 1：3D 双屏对比
+│   ├── index.html
+│   └── auto-mesh-generator.js
+├── batch-generator/             # 工作区 2：Multi-Factory 批量出图
+│   └── index.html
+├── free-canvas/                 # 工作区 3：Free Canvas 自由画布
+│   ├── index.html               # 画布前端主页
+│   ├── index.js                 # 核心拖拽、缩放、表格与 Z-Index 调度器
+│   ├── index.css                # Concentric 大圆角与拟物风 UI 样式
+│   ├── clickme.bat              # 本地文件协议一键秒开脚本
+│   └── extension/               # Chrome 解锁防嵌套网络拦截插件
+│       ├── manifest.json        # 插件 Manifest V3 配置
+│       ├── rules.json           # DNR 拦截规则
+│       └── content.js           # 页面内跳转/弹窗强制锁定脚本
+└── docs/assets/                 # 资源图片
 ```
 
-## 关键实现
+---
 
-- **3D 形变**：顶点着色器读取高度信息，对网格进行 Z 轴位移、XY 收缩和透视投影。
-- **Mask 合成**：Canvas 将 Mask 灰度转换为 Alpha，再使用 `source-in` 裁切印花。
-- **光影融合**：通过 `multiply` 保留产品底图原有的明暗、纹理和褶皱。
-- **无限画布**：Factory 使用世界坐标布局，视口统一控制平移和缩放。
-- **批量导出**：JSZip 在浏览器端生成 Windows 路径安全的 ZIP 文件。
+## ⚡ 快速启动
 
-## 使用说明
-
-- 图片处理和合成都在浏览器端完成。
-- Multi‑Factory 页面通过 cdnjs 加载 JSZip；使用 ZIP 导出时需要访问该 CDN。
-- `*.before-*` 与 `*.pre-*-backup.html` 是本地回滚快照，已在 `.gitignore` 中排除。
-
-## Push 前检查
-
-```bash
-git status
-git diff --check
-```
-
-详细变更见 [CHANGELOG.md](./CHANGELOG.md)。
+1. 克隆本项目到本地：
+   ```bash
+   git clone https://github.com/Spacexist/POD-Print-Template-Creation.git
+   cd POD-Print-Template-Creation
+   ```
+2. 双击项目根目录下的 **`clickme.bat`** 即可自动以默认浏览器打开双屏导航控制面板。
+3. **载入外部限制网页（如 Google、TEMU、Baidu）**：
+   - 打开 Chrome 浏览器，访问：`chrome://extensions/`
+   - 打开右上角 **“开发者模式” (Developer mode)** 开关。
+   - 点击左上角 **“加载已解压的扩展程序” (Load unpacked)**，选择 **`free-canvas/extension`** 文件夹导入。
+   - 刷新画布，体验 100% 畅通无阻 of 网页分屏互动！

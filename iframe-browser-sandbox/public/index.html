@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sandbox Iframe Browser</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="browser-container">
+        <!-- 1. Toolbar -->
+        <header id="browser-toolbar">
+            <div class="nav-controls">
+                <button id="btn-back" title="Back" disabled>
+                    <svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                </button>
+                <button id="btn-forward" title="Forward" disabled>
+                    <svg viewBox="0 0 24 24"><path d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8-8-8z"/></svg>
+                </button>
+                <button id="btn-refresh" title="Reload">
+                    <svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+                </button>
+            </div>
+            
+            <form id="address-form" class="address-container">
+                <div class="input-wrapper">
+                    <span class="lock-icon">
+                        <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+                    </span>
+                    <input type="text" id="address-bar" placeholder="Enter URL (e.g. https://js.run/)" autocomplete="off" required>
+                </div>
+                <button type="submit" id="btn-go">Go</button>
+            </form>
+
+            <div class="status-indicator">
+                <span id="badge-status" class="status-idle">Idle</span>
+            </div>
+        </header>
+
+        <!-- 2. Thin Load Progress Bar -->
+        <div id="progress-bar-container">
+            <div id="progress-bar"></div>
+        </div>
+
+        <!-- 3. Webpage Display Workspace -->
+        <main id="viewport-workspace">
+            <div id="welcome-screen">
+                <div class="welcome-card">
+                    <div class="welcome-logo">🌐</div>
+                    <h1>Sandbox Web Browser</h1>
+                    <p>Enter any URL in the address bar above to browse in a secure iframe environment. All requests and assets will run via our local proxy server.</p>
+                    <div class="quick-links">
+                        <button class="quick-link-btn" data-url="https://js.run/">JS.run</button>
+                        <button class="quick-link-btn" data-url="https://html.spec.whatwg.org/">HTML Spec</button>
+                        <button class="quick-link-btn" data-url="https://caniuse.com/">Can I use</button>
+                    </div>
+                </div>
+            </div>
+            <iframe id="browser-iframe" name="sandbox-iframe" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" style="display: none;"></iframe>
+        </main>
+        
+        <!-- 4. Behavior Logging Panel -->
+        <footer id="log-panel" class="expanded">
+            <div class="log-panel-header">
+                <div class="log-panel-title">
+                    <span class="terminal-icon">❯_</span> Real-time Action Logger
+                </div>
+                <div class="log-panel-actions">
+                    <button id="btn-clear-logs">Clear</button>
+                    <button id="btn-toggle-logs">Collapse</button>
+                </div>
+            </div>
+            <div id="log-list" class="log-list">
+                <div class="log-item system">System initialized. Waiting for user actions...</div>
+            </div>
+        </footer>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
