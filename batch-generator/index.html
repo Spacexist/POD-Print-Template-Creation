@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>批量印花出图系统 · 多 Factory 无限画布</title>
+  <title>批量印花出图系统 · 单 Factory 固定工作区</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
   <style>
     :root {
       --bg:#080b10; --panel:#151b26; --panel2:#101620; --border:#29364a;
-      --accent:#36dda8; --accent2:#1ebd8c; --text:#f3fff9; --muted:#8fa0b9;
+      --accent:#55d69b; --accent2:#42c98f; --text:#f3fff9; --muted:#8fa0b9;
       --danger:#ff5568; --warning:#ffbd4a;
     }
     * { box-sizing:border-box; margin:0; padding:0; }
@@ -123,27 +123,69 @@
       display:block; width:476px; height:476px; border-radius:9px; background:#080c12;
       box-shadow:inset 0 0 0 1px #202b3c; cursor:default;
     }
+    .factory-adjustments {
+      width:min(620px,calc(100% - 222px)); margin:12px 0 0 222px; padding:10px;
+      border:1px solid var(--border); border-radius:10px; background:#101720;
+    }
+    .factory-adjustments.no-template { opacity:.55; }
+    .factory-adjustments.no-template .factory-curve { pointer-events:none; }
+    .adjustment-heading,
+    .adjustment-line {
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .adjustment-heading { margin-bottom:9px; }
+    .adjustment-heading strong { font-size:11px; }
+    .adjustment-heading span,
+    .adjustment-line span { color:var(--muted); font-size:9px; }
+    .blend-segments { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:9px; }
+    .blend-segment {
+      height:30px; border:1px solid var(--border); border-radius:7px; background:#171f2b;
+      color:var(--muted); cursor:pointer; font-size:10px; font-weight:700;
+    }
+    .blend-segment:hover { color:var(--text); border-color:#526985; }
+    .blend-segment.active {
+      color:#07110d; border-color:var(--accent); background:var(--accent);
+    }
+    .displacement-controls {
+      display:grid; grid-template-columns:auto minmax(0,1fr) 36px; gap:7px 9px;
+      align-items:center; padding:9px 0; border-top:1px solid var(--border);
+      border-bottom:1px solid var(--border);
+    }
+    .displacement-controls label { color:#c9d0da; font-size:9px; }
+    .displacement-controls input[type="range"] { width:100%; accent-color:var(--accent); }
+    .displacement-controls output { color:var(--accent); font-size:9px; text-align:right; }
+    .displacement-switch { display:flex; align-items:center; gap:6px; cursor:pointer; }
+    .displacement-switch input { accent-color:var(--accent); }
+    .factory-curve-wrap { margin-top:9px; }
+    .factory-curve {
+      display:block; width:100%; height:180px; margin-top:7px; border:1px solid var(--border);
+      border-radius:8px; background:#0c121a; cursor:crosshair; touch-action:none;
+    }
+    .curve-caption {
+      display:flex; justify-content:space-between; gap:8px; margin-top:5px;
+      color:var(--muted); font-size:8px;
+    }
     .scheme-panel {
       min-width:0; min-height:526px; padding:12px; border:1px solid #26374b; border-radius:13px; background:#0d141e;
     }
     .scheme-caption { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
     .scheme-caption h3 { font-size:13px; }
     .scheme-caption p { color:var(--muted); font-size:10px; }
-    .scheme-flow { display:flex; align-items:flex-start; gap:13px; min-height:450px; }
+    .scheme-flow { display:flex; align-items:flex-start; gap:13px; min-height:0; }
     .pattern-node {
-      flex:0 0 176px; min-height:420px; border:1px solid #3f526c; border-radius:11px; padding:10px;
+      flex:0 0 176px; min-height:0; border:1px solid #3f526c; border-radius:11px; padding:10px;
       background:#121a26; cursor:pointer; transition:.16s;
     }
     .pattern-node:hover { border-color:var(--accent); }
     .node-label { display:flex; align-items:center; justify-content:space-between; font-size:12px; font-weight:800; margin-bottom:8px; }
     .node-label span:last-child { color:var(--accent); font-size:10px; }
     .folder-empty {
-      height:355px; display:grid; place-items:center; text-align:center; color:var(--muted);
+      height:150px; display:grid; place-items:center; text-align:center; color:var(--muted);
       border:1px dashed #34445b; border-radius:9px; font-size:11px; line-height:1.6; padding:10px;
     }
     .folder-name { color:var(--text); font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:7px; }
     .pattern-count { color:var(--muted); font-size:9px; margin-bottom:7px; }
-    .pattern-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; max-height:345px; overflow:auto; padding:1px; }
+    .pattern-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; max-height:260px; overflow:auto; padding:1px; }
     .pattern-thumb {
       aspect-ratio:1; border:1px solid #334157; border-radius:6px; overflow:hidden; background:#080c12; cursor:pointer;
     }
@@ -159,7 +201,7 @@
     .pair-card {
       width:145px; padding:8px; border:1px solid #35445b; border-radius:10px; background:#111925;
       transition:border-color .16s,transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s;
-      animation:snapIn .18s cubic-bezier(.2,.8,.2,1);
+      animation:snapIn .18s cubic-bezier(.2,.8,.2,1); cursor:pointer;
     }
     @keyframes snapIn { from{transform:scale(.94);opacity:.7} to{transform:scale(1);opacity:1} }
     .pair-card:hover,.pair-card.active { border-color:var(--accent); }
@@ -183,8 +225,12 @@
     }
     .slot-empty { color:#708099; text-align:center; font-size:10px; line-height:1.55; padding:7px; pointer-events:none; }
     .pair-error { min-height:27px; padding-top:5px; color:var(--danger); font-size:8px; line-height:1.35; }
+    .pair-effect-summary {
+      margin-top:5px; padding-top:5px; border-top:1px solid var(--border);
+      color:var(--accent); font-size:8px; line-height:1.35;
+    }
     .add-pair {
-      width:76px; height:365px; border:1px dashed #40536d; border-radius:10px; background:rgba(255,255,255,.015);
+      width:76px; height:400px; border:1px dashed #40536d; border-radius:10px; background:rgba(255,255,255,.015);
       color:#66809f; cursor:pointer; font-size:32px; transition:.16s;
     }
     .add-pair:hover { color:var(--accent); border-color:var(--accent); background:rgba(54,221,168,.05); }
@@ -353,6 +399,13 @@
     .factory-preview {
       border-radius:7px; background:#0b0b0b; box-shadow:inset 0 0 0 1px #252525;
     }
+    .factory-adjustments { border-color:#292929; background:#141414; }
+    .blend-segment { border-color:#343434; color:#8e8e8e; background:#1c1c1c; }
+    .blend-segment:hover { color:#efefef; border-color:#4a4a4a; }
+    .blend-segment.active { color:#111; border-color:#e9e9e9; background:#e9e9e9; }
+    .displacement-controls { border-color:#292929; }
+    .displacement-controls label { color:#bdbdbd; }
+    .factory-curve { border-color:#292929; background:#101010; }
     .scheme-panel {
       padding:10px; border-color:#292929; border-radius:10px; background:#111;
     }
@@ -373,6 +426,7 @@
     .flow-arrow { color:#555; }
     .pairs-zone.drop-ready { background:rgba(255,255,255,.025); box-shadow:inset 0 0 0 1px #555; }
     .pair-card { border-color:#313131; border-radius:8px; background:#181818; }
+    .pair-effect-summary { border-color:#292929; color:#a8a8a8; }
     .pair-card:hover,.pair-card.active { border-color:#696969; }
     .pair-card.active { box-shadow:0 0 0 2px rgba(255,255,255,.055); }
     .pair-card.invalid { border-color:#7d3e44; box-shadow:0 0 0 2px rgba(239,106,116,.06); }
@@ -415,11 +469,184 @@
     *::-webkit-scrollbar-thumb { background:#3a3a3a; border:2px solid transparent; border-radius:99px; background-clip:padding-box; }
     *::-webkit-scrollbar-track { background:transparent; }
 
+    body.fixed-workspace #viewport { overflow:auto; user-select:auto; }
+    body.fixed-workspace #dot-grid,
+    body.fixed-workspace .viewport-tips,
+    body.fixed-workspace .zoom-indicator,
+    body.fixed-workspace .canvas-control-section,
+    body.fixed-workspace #loose-layer { display:none; }
+    body.fixed-workspace #world {
+      position:relative; left:auto; top:auto; width:100%; min-width:0; height:auto; min-height:100%;
+      padding:18px; transform:none !important;
+    }
+    body.fixed-workspace #factories-layer {
+      position:relative; display:flex; flex-direction:column; align-items:stretch; gap:18px; width:100%;
+    }
+    body.fixed-workspace .factory {
+      position:relative; left:auto !important; top:auto !important; width:100%;
+    }
+    body.fixed-workspace .factory-handle { cursor:default; }
+    body.fixed-workspace #empty-hint {
+      position:relative; left:auto; top:auto; width:100%; height:280px;
+    }
+    body.single-factory .sidebar,
+    body.single-factory .factory-handle,
+    body.single-factory .delete-factory { display:none; }
+
+    /* 单 Factory 预览主导布局 */
+    body.single-factory header {
+      height:52px; padding:0 18px; background:#101111; border-color:#292b2b;
+    }
+    body.single-factory header h1 { font-size:15px; }
+    body.single-factory header h1 small { color:#777; font-size:11px; font-weight:500; }
+    body.single-factory main { height:calc(100% - 52px); }
+    body.single-factory #viewport { background:#0d0e0e; }
+    body.single-factory #world { padding:16px; }
+    body.single-factory .factory {
+      min-height:0; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none;
+    }
+    body.single-factory .factory-head {
+      height:44px; margin:0 0 10px; padding:0; border:0;
+    }
+    body.single-factory .factory-title-wrap { display:none; }
+    body.single-factory .factory-actions { width:100%; justify-content:flex-end; }
+    body.single-factory .apply-factory { display:none; }
+    body.single-factory .factory-body {
+      display:grid; grid-template-columns:minmax(420px,38%) minmax(0,1fr); gap:12px; align-items:stretch;
+    }
+    body.single-factory .preview-panel {
+      position:sticky; top:0; width:auto; max-width:none; padding:12px;
+      border:1px solid #292b2b; border-radius:10px; background:#131414;
+    }
+    body.single-factory .preview-head { height:34px; }
+    body.single-factory .preview-head h3,
+    body.single-factory .scheme-caption h3 { color:#d7dada; font-size:11px; }
+    body.single-factory .factory-preview {
+      width:100%; height:auto; aspect-ratio:1; border-radius:8px; background:#090b0d;
+      box-shadow:inset 0 0 0 1px #262929;
+    }
+    body.single-factory .transform-panel {
+      margin-top:10px; padding:11px; border:1px solid #292b2b; border-radius:9px; background:#171818;
+    }
+    body.single-factory .transform-heading,
+    body.single-factory .section-heading {
+      display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;
+    }
+    body.single-factory .transform-heading strong,
+    body.single-factory .section-heading strong { color:#d9dddd; font-size:11px; }
+    body.single-factory .transform-heading span,
+    body.single-factory .section-heading span { color:#707575; font-size:9px; }
+    body.single-factory .transform-row {
+      display:grid; grid-template-columns:62px minmax(0,1fr) 46px; align-items:center; gap:10px; min-height:29px;
+    }
+    body.single-factory .transform-row label { color:#aeb3b3; font-size:9px; }
+    body.single-factory .transform-row input { width:100%; accent-color:#55d69b; }
+    body.single-factory .transform-row output {
+      color:#d9dddd; font-size:9px; text-align:right; font-variant-numeric:tabular-nums;
+    }
+    body.single-factory .scheme-panel {
+      display:flex; flex-direction:column; min-height:0; height:100%;
+      padding:0; border:0; border-radius:0; background:transparent;
+    }
+    body.single-factory .scheme-caption { display:none; }
+    body.single-factory .scheme-flow { display:block; min-height:0; }
+    body.single-factory .flow-arrow { display:none; }
+    body.single-factory .pattern-node {
+      display:grid; grid-template-columns:auto 1fr; gap:6px 12px; width:100%; min-height:0;
+      padding:12px; border:1px solid #292b2b; border-radius:10px; background:#131414;
+    }
+    body.single-factory .node-label { grid-column:1/-1; height:26px; margin:0; }
+    body.single-factory .node-label span:first-child { color:#d9dddd; font-size:11px; }
+    body.single-factory .node-label span:last-child {
+      padding:6px 10px; border:1px solid #343737; border-radius:7px;
+      color:#c4c8c8; background:#1b1d1d; font-size:9px;
+    }
+    body.single-factory .folder-empty {
+      grid-column:1/-1; height:94px; border-color:#363939; background:#111212; font-size:10px;
+    }
+    body.single-factory .folder-name {
+      grid-column:1; margin:0; align-self:center; color:#d2d5d5; font-size:10px;
+    }
+    body.single-factory .pattern-count {
+      grid-column:2; margin:0; align-self:center; text-align:right; color:#747878; font-size:9px;
+    }
+    body.single-factory .pattern-grid {
+      grid-column:1/-1; display:flex; gap:8px; max-height:none; overflow-x:auto; overflow-y:hidden; padding:2px 1px 7px;
+    }
+    body.single-factory .pattern-thumb {
+      flex:0 0 84px; width:84px; aspect-ratio:1; border-color:#303333; border-radius:7px; background:#0d0e0e;
+    }
+    body.single-factory .pattern-thumb.active {
+      border-color:#55d69b; box-shadow:0 0 0 2px rgba(85,214,155,.12);
+    }
+    body.single-factory .pairs-wrap {
+      width:100%; margin-top:12px; padding:12px; border:1px solid #292b2b; border-radius:10px; background:#131414;
+    }
+    body.single-factory .pairs-zone {
+      display:flex; align-items:stretch; flex-wrap:wrap; gap:9px; min-height:0; padding:0;
+    }
+    body.single-factory .pair-card {
+      display:grid; grid-template-columns:1fr 1fr; gap:7px; width:250px; padding:8px;
+      border:1px solid #303333; border-radius:8px; background:#181919;
+    }
+    body.single-factory .pair-card:hover,
+    body.single-factory .pair-card.active { border-color:#55d69b; }
+    body.single-factory .pair-card.active { box-shadow:0 0 0 2px rgba(85,214,155,.1); }
+    body.single-factory .pair-head,
+    body.single-factory .pair-error,
+    body.single-factory .pair-effect-summary { grid-column:1/-1; }
+    body.single-factory .pair-head { height:20px; margin:0; }
+    body.single-factory .pair-index { max-width:205px; color:#b8bcbc; }
+    body.single-factory .slot {
+      height:124px; border-color:#343737; border-radius:7px; background:#0e0f0f;
+    }
+    body.single-factory .slot + .slot { margin:0; }
+    body.single-factory .pair-error { min-height:0; padding:0; }
+    body.single-factory .pair-effect-summary {
+      margin:0; padding-top:6px; color:#8f9595; border-color:#292b2b;
+    }
+    body.single-factory .add-pair {
+      width:74px; height:auto; min-height:190px; border-color:#363939; border-radius:8px; background:#151616;
+    }
+    body.single-factory .factory-adjustments {
+      display:flex; flex:1; flex-direction:column; width:100%; max-width:none; margin:12px 0 0; padding:12px;
+      border:1px solid #292b2b; border-radius:10px; background:#131414;
+    }
+    body.single-factory .adjustment-heading { margin-bottom:10px; }
+    body.single-factory .adjustment-heading strong { color:#d9dddd; font-size:11px; }
+    body.single-factory .effects-top {
+      display:grid; grid-template-columns:minmax(220px,.8fr) minmax(360px,1.35fr); gap:10px;
+    }
+    body.single-factory .blend-block,
+    body.single-factory .displacement-block {
+      padding:10px; border:1px solid #292b2b; border-radius:8px; background:#171818;
+    }
+    body.single-factory .effect-label {
+      display:block; margin-bottom:8px; color:#8f9494; font-size:9px;
+    }
+    body.single-factory .blend-segments { margin:0; }
+    body.single-factory .blend-segment { height:32px; border-color:#343737; background:#1c1e1e; }
+    body.single-factory .blend-segment.active {
+      color:#0b1611; border-color:#55d69b; background:#55d69b;
+    }
+    body.single-factory .displacement-controls { padding:8px 0 0; border:0; }
+    body.single-factory .factory-curve-wrap {
+      display:flex; flex:1; flex-direction:column; min-height:0; margin-top:10px;
+    }
+    body.single-factory .factory-curve {
+      flex:1; height:auto; min-height:230px; border-color:#292b2b; background:#101111;
+    }
+    @media (max-width:1180px) {
+      body.single-factory .factory-body { grid-template-columns:1fr; }
+      body.single-factory .preview-panel { position:relative; max-width:720px; }
+      body.single-factory .effects-top { grid-template-columns:1fr; }
+    }
+
   </style>
 </head>
-<body>
+<body class="fixed-workspace single-factory">
   <header>
-    <h1><span>印花工作台</span><small>多 Factory 无限画布</small></h1>
+    <h1><span>印花工作台</span><small>单 Factory 固定工作区</small></h1>
     <a class="back" href="../index.html">← 返回主面板</a>
   </header>
   <main>
@@ -430,13 +657,13 @@
           <div class="factory-template" id="factory-template" draggable="true">
             <div class="template-title"><span>空白 Factory</span><b>＋</b></div>
             <div class="template-layout"><i></i><i></i></div>
-            <div class="template-tip">拖到自由画布创建完整模板</div>
+            <div class="template-tip">拖入工作区或点击按钮创建模板</div>
           </div>
           <p>每个 Factory 都拥有独立预览、独立印花组和独立底图/Mask 配置，可以同时创建多个。</p>
-          <button class="btn" id="btn-add-factory" style="margin-top:12px">点击添加到画布中心</button>
+          <button class="btn" id="btn-add-factory" style="margin-top:12px">添加一个 Factory</button>
         </div>
       </section>
-      <section class="side-section">
+      <section class="side-section canvas-control-section">
         <div class="side-title">第二步：画布控制</div>
         <div class="card">
           <button class="btn secondary" id="btn-locate-all">查看全部 Factory</button>
@@ -455,7 +682,7 @@
     <section id="viewport">
       <canvas id="dot-grid"></canvas>
       <div id="world">
-        <div id="empty-hint"><div><b>把左侧“空白 Factory”拖到这里</b>每个 Factory 都是一套独立生产线，可在无限画布自由摆放</div></div>
+        <div id="empty-hint"><div><b>从左侧添加一个 Factory</b>多个 Factory 将按顺序锁定排列，不再自由移动或缩放画布</div></div>
         <div id="factories-layer"></div>
         <div id="loose-layer"></div>
       </div>
@@ -489,6 +716,7 @@
     const factoriesLayer = $("#factories-layer");
     const looseLayer = $("#loose-layer");
     const collator = new Intl.Collator("zh-CN", { numeric:true, sensitivity:"base" });
+    const fixedWorkspace = true;
 
     let idCounter = 0;
     let factorySerial = 0;
@@ -543,8 +771,48 @@
       return !!file && (file.type.startsWith("image/") || /\.(png|jpe?g|webp)$/i.test(file.name));
     }
 
+    /** 创建一条保持印花原始明暗的默认曲线。 */
+    function makeDefaultFactoryCurve() {
+      return [
+        { x:0, y:0 },
+        { x:1, y:1 }
+      ];
+    }
+
+    /** 创建一套仅属于单个产品模板的默认渲染效果。 */
+    function makeDefaultTemplateEffects() {
+      return {
+        blendMode:"multiply",
+        displacementEnabled:true,
+        displacementX:15,
+        displacementY:15,
+        curvePoints:makeDefaultFactoryCurve(),
+        curveLut:null,
+        curveDragIndex:-1
+      };
+    }
+
+    /** 创建产品图、蒙版及其独立渲染效果的模板配对。 */
     function makePair(base = null, mask = null) {
-      return { id:uid("pair"), name:base ? stem(base.name) : "未命名底图", base, mask };
+      return {
+        id:uid("pair"),
+        name:base ? stem(base.name) : "未命名底图",
+        base,
+        mask,
+        effects:makeDefaultTemplateEffects()
+      };
+    }
+
+    /** 确保旧模板也拥有独立效果配置并返回该配置。 */
+    function ensureTemplateEffects(pair) {
+      if (!pair.effects) pair.effects = makeDefaultTemplateEffects();
+      return pair.effects;
+    }
+
+    /** 返回当前选中产品模板的独立效果配置。 */
+    function activeTemplateEffects(factory) {
+      const pair = activePair(factory);
+      return pair ? ensureTemplateEffects(pair) : null;
     }
 
     function makeFactory(x, y, options = {}) {
@@ -560,6 +828,8 @@
         activePairId:options.activePairId || null,
         activePatternId:options.activePatternId || null,
         transform:{ x:.5, y:.5, size:.32, rotation:0, ...(options.transform || {}) },
+        previewFrame:0,
+        lastInteractivePreview:0,
         previewRect:null,
         entering:true,
         element:null,
@@ -689,6 +959,10 @@
     }
 
     function updateView() {
+      if (fixedWorkspace) {
+        world.style.transform = "none";
+        return;
+      }
       world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.zoom})`;
       $("#zoom-indicator").textContent = `${Math.round(view.zoom * 100)}%`;
       scheduleDotGrid();
@@ -714,6 +988,11 @@
     }
 
     function focusAll() {
+      if (fixedWorkspace) {
+        viewport.scrollLeft = 0;
+        viewport.scrollTop = 0;
+        return;
+      }
       if (!factories.length && !looseItems.length) {
         view = { x:70, y:55, zoom:1 };
         return updateView();
@@ -726,6 +1005,7 @@
     }
 
     function addFactoryAt(x, y, options = {}) {
+      if (factories.length) return factories[0];
       const factory = makeFactory(x, y, options);
       factories.push(factory);
       renderAll();
@@ -737,6 +1017,11 @@
     }
 
     function addFactoryAtViewportCenter() {
+      if (factories.length) {
+        focusAll();
+        showToast("当前工作区固定为单 Factory");
+        return factories[0];
+      }
       const rect = viewport.getBoundingClientRect();
       const point = screenToWorld(rect.left + rect.width / 2, rect.top + rect.height / 2);
       const offset = factories.length * 34;
@@ -853,7 +1138,9 @@
       zone.innerHTML = "";
       factory.pairs.forEach((pair, index) => {
         const error = pairError(pair);
+        const effects = ensureTemplateEffects(pair);
         const card = document.createElement("article");
+        card.dataset.pairId = pair.id;
         card.className = `pair-card${pair.id === factory.activePairId ? " active" : ""}${error ? " invalid" : ""}`;
         const head = document.createElement("div");
         head.className = "pair-head";
@@ -878,6 +1165,11 @@
         errorBox.className = "pair-error";
         errorBox.textContent = error || (pair.base && !pair.mask ? "Mask 留空：导出时使用全白" : "");
         card.appendChild(errorBox);
+        const effectSummary = document.createElement("div");
+        effectSummary.className = "pair-effect-summary";
+        effectSummary.textContent = `${effects.blendMode === "linear-burn" ? "线性加深" : "正片叠底"} · ${effects.displacementEnabled ? `置换 ${effects.displacementX}/${effects.displacementY}` : "置换关闭"} · 独立曲线`;
+        card.appendChild(effectSummary);
+        card.title = pair.base ? "点击切换到此模板并加载它的独立效果" : "先放入产品图";
         card.addEventListener("click", () => {
           if (pair.base && !error) {
             factory.activePairId = pair.id;
@@ -930,6 +1222,9 @@
 
     function renderFactory(factory) {
       const el = document.createElement("section");
+      const selectedPair = activePair(factory);
+      const effects = selectedPair ? ensureTemplateEffects(selectedPair) : makeDefaultTemplateEffects();
+      const controlsDisabled = selectedPair?.base && !pairError(selectedPair) ? "" : " disabled";
       el.className = `factory${factory.entering ? " entering" : ""}`;
       el.dataset.factoryId = factory.id;
       el.style.left = `${factory.x}px`;
@@ -940,14 +1235,14 @@
             <div class="factory-handle" title="拖动整个 Factory">⠿</div>
             <div class="factory-title">
               <h2>${factory.name}</h2>
-              <p>独立印花组 · 独立底图/Mask · 整体可移动</p>
+              <p>单一印花组 · 多产品模板 · 固定工作区</p>
             </div>
           </div>
           <div class="factory-actions">
             <span class="badge factory-state">等待素材</span>
             <button class="mini-btn reset-pattern">重置印花</button>
             <button class="mini-btn apply-factory" disabled>一键使用</button>
-            <button class="mini-btn primary export-factory" disabled>下载 ZIP</button>
+            <button class="mini-btn primary export-factory" disabled>导出 ZIP</button>
             <button class="mini-btn danger delete-factory">删除</button>
           </div>
         </div>
@@ -958,6 +1253,27 @@
               <span class="badge active-name">尚未使用方案</span>
             </div>
             <canvas class="factory-preview" width="720" height="720"></canvas>
+            <div class="transform-panel" data-factory-id="${factory.id}">
+              <div class="transform-heading">
+                <strong>位置与缩放</strong>
+                <span>也可直接拖动预览中的印花</span>
+              </div>
+              <div class="transform-row">
+                <label>缩放</label>
+                <input class="transform-range" type="range" min="0.02" max="4" step="0.01" value="${factory.transform.size}" data-transform-key="size">
+                <output class="transform-value" data-transform-key="size">${Math.round(factory.transform.size * 100)}%</output>
+              </div>
+              <div class="transform-row">
+                <label>水平位置</label>
+                <input class="transform-range" type="range" min="-100" max="200" step="1" value="${Math.round(factory.transform.x * 100)}" data-transform-key="x">
+                <output class="transform-value" data-transform-key="x">${Math.round(factory.transform.x * 100)}</output>
+              </div>
+              <div class="transform-row">
+                <label>垂直位置</label>
+                <input class="transform-range" type="range" min="-100" max="200" step="1" value="${Math.round(factory.transform.y * 100)}" data-transform-key="y">
+                <output class="transform-value" data-transform-key="y">${Math.round(factory.transform.y * 100)}</output>
+              </div>
+            </div>
           </section>
           <section class="scheme-panel">
             <div class="scheme-caption">
@@ -966,14 +1282,60 @@
             </div>
             <div class="scheme-flow">
               <div class="pattern-node" title="点击选择本 Factory 的印花文件夹"></div>
-              <div class="flow-arrow">→</div>
-              <div class="pairs-wrap"><div class="pairs-zone"></div></div>
+              <div class="pairs-wrap">
+                <div class="section-heading">
+                  <strong>产品模板</strong>
+                  <span>点击模板切换预览与独立效果</span>
+                </div>
+                <div class="pairs-zone"></div>
+              </div>
+            </div>
+            <div class="factory-adjustments${controlsDisabled ? " no-template" : ""}" data-factory-id="${factory.id}">
+              <div class="adjustment-heading">
+                <strong>当前模板效果</strong>
+                <span class="adjustment-template-name">${selectedPair?.base ? selectedPair.name : "点击上方模板后调整"}</span>
+              </div>
+              <div class="effects-top">
+                <div class="blend-block">
+                  <span class="effect-label">混合模式</span>
+                  <div class="blend-segments">
+                    <button class="blend-segment${effects.blendMode === "multiply" ? " active" : ""}" type="button" data-blend-mode="multiply"${controlsDisabled}>正片叠底</button>
+                    <button class="blend-segment${effects.blendMode === "linear-burn" ? " active" : ""}" type="button" data-blend-mode="linear-burn"${controlsDisabled}>线性加深</button>
+                  </div>
+                </div>
+                <div class="displacement-block">
+                  <div class="adjustment-line">
+                    <label class="displacement-switch">
+                      <input class="displacement-toggle" type="checkbox"${effects.displacementEnabled ? " checked" : ""}${controlsDisabled}>
+                      <span>扭曲置换</span>
+                    </label>
+                    <span class="adjustment-mode-name">${effects.blendMode === "linear-burn" ? "线性加深" : "正片叠底"} · 产品灰度 × 蒙版区域</span>
+                  </div>
+                  <div class="displacement-controls">
+                    <label>水平</label>
+                    <input class="displacement-range" type="range" min="-50" max="50" step="1" value="${effects.displacementX}" data-axis="x"${effects.displacementEnabled ? controlsDisabled : " disabled"}>
+                    <output class="displacement-value" data-axis="x">${effects.displacementX}</output>
+                    <label>垂直</label>
+                    <input class="displacement-range" type="range" min="-50" max="50" step="1" value="${effects.displacementY}" data-axis="y"${effects.displacementEnabled ? controlsDisabled : " disabled"}>
+                    <output class="displacement-value" data-axis="y">${effects.displacementY}</output>
+                  </div>
+                </div>
+              </div>
+              <div class="factory-curve-wrap">
+                <div class="adjustment-line">
+                  <strong>该模板的印花明暗曲线</strong>
+                  <button class="mini-btn reset-curve" type="button"${controlsDisabled}>重置曲线</button>
+                </div>
+                <canvas class="factory-curve" width="900" height="240" data-factory-id="${factory.id}" aria-disabled="${controlsDisabled ? "true" : "false"}"></canvas>
+                <div class="curve-caption"><span>暗部</span><span>单击打点 · 拖动调整 · 双击删除</span><span>亮部</span></div>
+              </div>
             </div>
           </section>
         </div>`;
       factory.element = el;
       factory.canvas = $(".factory-preview", el);
       $(".factory-handle", el).addEventListener("mousedown", event => {
+        if (fixedWorkspace) return;
         if (event.button !== 0) return;
         event.preventDefault();
         event.stopPropagation();
@@ -987,7 +1349,8 @@
       });
       $(".reset-pattern", el).addEventListener("click", () => {
         factory.transform = { x:.5, y:.5, size:.32, rotation:0 };
-        drawPreview(factory);
+        updateFactoryTransformUi(factory);
+        scheduleFactoryPreview(factory, false);
       });
       $(".apply-factory", el).addEventListener("click", () => applyFactory(factory));
       $(".export-factory", el).addEventListener("click", () => exportFactory(factory));
@@ -1020,6 +1383,8 @@
       renderPairs(factory, el);
       updateFactoryStatus(factory);
       bindPreview(factory);
+      bindFactoryTransformControls(factory);
+      bindFactoryAdjustments(factory);
       return el;
     }
 
@@ -1283,7 +1648,7 @@
         rotatePoint(geometry.cx - geometry.w / 2, geometry.cy + geometry.h / 2, geometry.cx, geometry.cy, angle)
       ];
       ctx.save();
-      ctx.strokeStyle = "#36dda8";
+      ctx.strokeStyle = "#55d69b";
       ctx.lineWidth = 2;
       ctx.setLineDash([6,4]);
       ctx.beginPath();
@@ -1300,16 +1665,614 @@
       });
       const top = rotatePoint(geometry.cx, geometry.cy - geometry.h / 2 - 30, geometry.cx, geometry.cy, angle);
       const edge = rotatePoint(geometry.cx, geometry.cy - geometry.h / 2, geometry.cx, geometry.cy, angle);
-      ctx.strokeStyle = "#36dda8";
+      ctx.strokeStyle = "#55d69b";
       ctx.beginPath();
       ctx.moveTo(edge.x, edge.y);
       ctx.lineTo(top.x, top.y);
       ctx.stroke();
-      ctx.fillStyle = "#36dda8";
+      ctx.fillStyle = "#55d69b";
       ctx.beginPath();
       ctx.arc(top.x, top.y, 7, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+    }
+
+    /** 把数值限制在指定区间内。 */
+    function clampFactoryValue(value, minimum, maximum) {
+      return Math.max(minimum, Math.min(maximum, value));
+    }
+
+    /** 根据当前手动节点生成平滑且不产生亮度过冲的 256 级曲线。 */
+    function buildFactoryCurveLut(factory, pair) {
+      const targetPair = pair || activePair(factory);
+      const effects = targetPair ? ensureTemplateEffects(targetPair) : makeDefaultTemplateEffects();
+      const points = effects.curvePoints;
+      const slopes = [];
+      const tangents = [];
+      const lut = new Uint8ClampedArray(256);
+      let index = 0;
+      let segment = 0;
+      let slopeBefore = 0;
+      let slopeAfter = 0;
+      let spanBefore = 0;
+      let spanAfter = 0;
+      let weightBefore = 0;
+      let weightAfter = 0;
+      let input = 0;
+      let span = 0;
+      let local = 0;
+      let localSquared = 0;
+      let localCubed = 0;
+      let output = 0;
+      for (index = 0; index < points.length - 1; index += 1) {
+        slopes[index] = (points[index + 1].y - points[index].y) / (points[index + 1].x - points[index].x);
+      }
+      tangents[0] = slopes[0];
+      tangents[points.length - 1] = slopes[points.length - 2];
+      for (index = 1; index < points.length - 1; index += 1) {
+        slopeBefore = slopes[index - 1];
+        slopeAfter = slopes[index];
+        if (slopeBefore * slopeAfter <= 0) {
+          tangents[index] = 0;
+        } else {
+          spanBefore = points[index].x - points[index - 1].x;
+          spanAfter = points[index + 1].x - points[index].x;
+          weightBefore = 2 * spanAfter + spanBefore;
+          weightAfter = spanAfter + 2 * spanBefore;
+          tangents[index] = (weightBefore + weightAfter)
+            / (weightBefore / slopeBefore + weightAfter / slopeAfter);
+        }
+      }
+      for (index = 0; index < 256; index += 1) {
+        input = index / 255;
+        if (input <= points[0].x) {
+          lut[index] = Math.round(clampFactoryValue(points[0].y, 0, 1) * 255);
+          continue;
+        }
+        if (input >= points[points.length - 1].x) {
+          lut[index] = Math.round(clampFactoryValue(points[points.length - 1].y, 0, 1) * 255);
+          continue;
+        }
+        while (segment < points.length - 2 && input > points[segment + 1].x) {
+          segment += 1;
+        }
+        span = points[segment + 1].x - points[segment].x;
+        local = (input - points[segment].x) / span;
+        localSquared = local * local;
+        localCubed = localSquared * local;
+        output = (2 * localCubed - 3 * localSquared + 1) * points[segment].y
+          + (localCubed - 2 * localSquared + local) * span * tangents[segment]
+          + (-2 * localCubed + 3 * localSquared) * points[segment + 1].y
+          + (localCubed - localSquared) * span * tangents[segment + 1];
+        lut[index] = Math.round(clampFactoryValue(output, 0, 1) * 255);
+      }
+      effects.curveLut = lut;
+      return lut;
+    }
+
+    /** 绘制某个 Factory 的曲线网格、结果线和手动节点。 */
+    function drawFactoryCurve(factory) {
+      const canvas = $(".factory-curve", factory.element);
+      const effects = activeTemplateEffects(factory) || makeDefaultTemplateEffects();
+      if (!canvas) return;
+      const context = canvas.getContext("2d");
+      const lut = effects.curveLut || buildFactoryCurveLut(factory);
+      let index = 0;
+      let x = 0;
+      let y = 0;
+      let point = null;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.fillStyle = "#101010";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.strokeStyle = "#2a2a2a";
+      context.lineWidth = 1;
+      for (index = 1; index < 4; index += 1) {
+        x = canvas.width * index / 4;
+        y = canvas.height * index / 4;
+        context.beginPath();
+        context.moveTo(x, 0);
+        context.lineTo(x, canvas.height);
+        context.stroke();
+        context.beginPath();
+        context.moveTo(0, y);
+        context.lineTo(canvas.width, y);
+        context.stroke();
+      }
+      context.strokeStyle = "#555";
+      context.setLineDash([4,4]);
+      context.beginPath();
+      context.moveTo(0, canvas.height);
+      context.lineTo(canvas.width, 0);
+      context.stroke();
+      context.setLineDash([]);
+      context.strokeStyle = "#55d69b";
+      context.lineWidth = 2;
+      context.beginPath();
+      for (index = 0; index < 256; index += 1) {
+        x = index / 255 * canvas.width;
+        y = canvas.height - lut[index] / 255 * canvas.height;
+        if (index === 0) context.moveTo(x, y);
+        else context.lineTo(x, y);
+      }
+      context.stroke();
+      for (index = 0; index < effects.curvePoints.length; index += 1) {
+        point = effects.curvePoints[index];
+        x = point.x * canvas.width;
+        y = canvas.height - point.y * canvas.height;
+        context.fillStyle = "#111";
+        context.strokeStyle = "#fff";
+        context.lineWidth = 1.5;
+        context.beginPath();
+        context.arc(x, y, 5.5, 0, Math.PI * 2);
+        context.fill();
+        context.stroke();
+      }
+    }
+
+    /** 把曲线画布上的指针位置转换为内部像素坐标。 */
+    function factoryCurvePoint(event) {
+      const canvas = event.currentTarget;
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x:(event.clientX - rect.left) * canvas.width / rect.width,
+        y:(event.clientY - rect.top) * canvas.height / rect.height
+      };
+    }
+
+    /** 返回最接近指针的曲线节点索引。 */
+    function findFactoryCurvePoint(factory, canvas, point, maximumDistance) {
+      const effects = activeTemplateEffects(factory);
+      let index = 0;
+      let bestIndex = -1;
+      let bestDistance = Infinity;
+      let nodeX = 0;
+      let nodeY = 0;
+      let distance = 0;
+      if (!effects) return -1;
+      for (index = 0; index < effects.curvePoints.length; index += 1) {
+        nodeX = effects.curvePoints[index].x * canvas.width;
+        nodeY = canvas.height - effects.curvePoints[index].y * canvas.height;
+        distance = Math.hypot(point.x - nodeX, point.y - nodeY);
+        if (distance < bestDistance) {
+          bestDistance = distance;
+          bestIndex = index;
+        }
+      }
+      return bestDistance <= maximumDistance ? bestIndex : -1;
+    }
+
+    /** 从 Factory 调整控件读取其所属 Factory。 */
+    function factoryFromAdjustmentControl(control) {
+      const panel = control.closest(".factory-adjustments");
+      return panel ? getFactory(panel.dataset.factoryId) : null;
+    }
+
+    /** 同步左侧位置与缩放控件，使直接拖动预览时数值保持一致。 */
+    function updateFactoryTransformUi(factory) {
+      const panel = $(".transform-panel", factory.element);
+      if (!panel) return;
+      $(".transform-range[data-transform-key='size']", panel).value = String(factory.transform.size);
+      $(".transform-range[data-transform-key='x']", panel).value = String(Math.round(factory.transform.x * 100));
+      $(".transform-range[data-transform-key='y']", panel).value = String(Math.round(factory.transform.y * 100));
+      $(".transform-value[data-transform-key='size']", panel).textContent = `${Math.round(factory.transform.size * 100)}%`;
+      $(".transform-value[data-transform-key='x']", panel).textContent = String(Math.round(factory.transform.x * 100));
+      $(".transform-value[data-transform-key='y']", panel).textContent = String(Math.round(factory.transform.y * 100));
+    }
+
+    /** 处理左侧缩放或位置滑杆的输入并刷新预览。 */
+    function handleFactoryTransformInput(event) {
+      const panel = event.currentTarget.closest(".transform-panel");
+      const factory = panel ? getFactory(panel.dataset.factoryId) : null;
+      const key = event.currentTarget.dataset.transformKey;
+      const value = Number(event.currentTarget.value);
+      if (!factory) return;
+      if (key === "size") factory.transform.size = value;
+      else factory.transform[key] = value / 100;
+      updateFactoryTransformUi(factory);
+      scheduleFactoryPreview(factory, true);
+    }
+
+    /** 为单 Factory 的位置与缩放滑杆绑定交互。 */
+    function bindFactoryTransformControls(factory) {
+      const panel = $(".transform-panel", factory.element);
+      const ranges = panel ? panel.querySelectorAll(".transform-range") : [];
+      let index = 0;
+      for (index = 0; index < ranges.length; index += 1) {
+        ranges[index].addEventListener("input", handleFactoryTransformInput);
+      }
+      updateFactoryTransformUi(factory);
+    }
+
+    /** 合并高频交互重绘，并限制昂贵像素运算的刷新频率。 */
+    function scheduleFactoryPreview(factory, interactive) {
+      const now = window.performance.now();
+      if (interactive && now - factory.lastInteractivePreview < 80) return;
+      if (factory.previewFrame) return;
+      factory.lastInteractivePreview = now;
+      /** 在动画帧中绘制已合并的 Factory 预览请求。 */
+      factory.previewFrame = window.requestAnimationFrame(function renderScheduledFactoryPreview() {
+        factory.previewFrame = 0;
+        drawPreview(factory);
+      });
+    }
+
+    /** 更新 Factory 调整区的选中、禁用与数值状态。 */
+    function updateFactoryAdjustmentUi(factory) {
+      const panel = $(".factory-adjustments", factory.element);
+      const pair = activePair(factory);
+      const effects = pair ? ensureTemplateEffects(pair) : null;
+      const controlsReady = Boolean(effects && pair?.base && !pairError(pair));
+      let summary = null;
+      if (!panel) return;
+      const buttons = panel.querySelectorAll(".blend-segment");
+      const ranges = panel.querySelectorAll(".displacement-range");
+      let index = 0;
+      panel.classList.toggle("no-template", !controlsReady);
+      for (index = 0; index < buttons.length; index += 1) {
+        buttons[index].disabled = !controlsReady;
+        buttons[index].classList.toggle("active", Boolean(effects)
+          && buttons[index].dataset.blendMode === effects.blendMode);
+      }
+      for (index = 0; index < ranges.length; index += 1) {
+        ranges[index].disabled = !controlsReady || !effects.displacementEnabled;
+        if (effects) {
+          ranges[index].value = String(ranges[index].dataset.axis === "x"
+            ? effects.displacementX
+            : effects.displacementY);
+        }
+      }
+      $(".reset-curve", panel).disabled = !controlsReady;
+      $(".displacement-toggle", panel).disabled = !controlsReady;
+      $(".factory-curve", panel).setAttribute("aria-disabled", controlsReady ? "false" : "true");
+      $(".adjustment-template-name", panel).textContent = pair?.base ? pair.name : "点击上方模板后调整";
+      $(".adjustment-mode-name", panel).textContent = effects
+        ? `${effects.blendMode === "linear-burn" ? "线性加深" : "正片叠底"} · 产品灰度 × 蒙版区域`
+        : "每个模板独立保存效果";
+      $(".displacement-toggle", panel).checked = effects ? effects.displacementEnabled : false;
+      $(".displacement-value[data-axis='x']", panel).textContent = effects ? String(effects.displacementX) : "—";
+      $(".displacement-value[data-axis='y']", panel).textContent = effects ? String(effects.displacementY) : "—";
+      if (pair && effects) {
+        summary = factory.element.querySelector(`.pair-card[data-pair-id="${pair.id}"] .pair-effect-summary`);
+        if (summary) {
+          summary.textContent = `${effects.blendMode === "linear-burn" ? "线性加深" : "正片叠底"} · ${effects.displacementEnabled ? `置换 ${effects.displacementX}/${effects.displacementY}` : "置换关闭"} · 独立曲线`;
+        }
+      }
+    }
+
+    /** 切换某个 Factory 的印花混合模式。 */
+    function handleFactoryBlendClick(event) {
+      const factory = factoryFromAdjustmentControl(event.currentTarget);
+      const effects = factory ? activeTemplateEffects(factory) : null;
+      if (!factory || !effects) return;
+      effects.blendMode = event.currentTarget.dataset.blendMode;
+      updateFactoryAdjustmentUi(factory);
+      scheduleFactoryPreview(factory, false);
+    }
+
+    /** 开关某个 Factory 的灰度置换。 */
+    function handleFactoryDisplacementToggle(event) {
+      const factory = factoryFromAdjustmentControl(event.currentTarget);
+      const effects = factory ? activeTemplateEffects(factory) : null;
+      if (!factory || !effects) return;
+      effects.displacementEnabled = event.currentTarget.checked;
+      updateFactoryAdjustmentUi(factory);
+      scheduleFactoryPreview(factory, false);
+    }
+
+    /** 调整某个 Factory 的水平或垂直置换强度。 */
+    function handleFactoryDisplacementInput(event) {
+      const factory = factoryFromAdjustmentControl(event.currentTarget);
+      const effects = factory ? activeTemplateEffects(factory) : null;
+      const value = Number(event.currentTarget.value);
+      if (!factory || !effects) return;
+      if (event.currentTarget.dataset.axis === "x") effects.displacementX = value;
+      else effects.displacementY = value;
+      updateFactoryAdjustmentUi(factory);
+      scheduleFactoryPreview(factory, true);
+    }
+
+    /** 恢复某个 Factory 的默认印花明暗曲线。 */
+    function handleFactoryCurveReset(event) {
+      const factory = factoryFromAdjustmentControl(event.currentTarget);
+      const effects = factory ? activeTemplateEffects(factory) : null;
+      if (!factory || !effects) return;
+      effects.curvePoints = makeDefaultFactoryCurve();
+      effects.curveLut = null;
+      drawFactoryCurve(factory);
+      scheduleFactoryPreview(factory, false);
+    }
+
+    /** 选中曲线节点，或在空白位置添加新节点。 */
+    function handleFactoryCurvePointerDown(event) {
+      const factory = getFactory(event.currentTarget.dataset.factoryId);
+      const effects = factory ? activeTemplateEffects(factory) : null;
+      const point = factoryCurvePoint(event);
+      let index = -1;
+      let insertIndex = 1;
+      let normalizedX = 0;
+      let normalizedY = 0;
+      if (!factory || !effects || event.currentTarget.getAttribute("aria-disabled") === "true") return;
+      index = findFactoryCurvePoint(factory, event.currentTarget, point, 14);
+      if (index < 0) {
+        normalizedX = clampFactoryValue(point.x / event.currentTarget.width, 0.01, 0.99);
+        normalizedY = clampFactoryValue(1 - point.y / event.currentTarget.height, 0, 1);
+        while (insertIndex < effects.curvePoints.length && effects.curvePoints[insertIndex].x < normalizedX) {
+          insertIndex += 1;
+        }
+        effects.curvePoints.splice(insertIndex, 0, { x:normalizedX, y:normalizedY });
+        index = insertIndex;
+        effects.curveLut = null;
+        drawFactoryCurve(factory);
+        scheduleFactoryPreview(factory, true);
+      }
+      effects.curveDragIndex = index;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    }
+
+    /** 拖动任意曲线节点，两个端点也允许水平移动。 */
+    function handleFactoryCurvePointerMove(event) {
+      const factory = getFactory(event.currentTarget.dataset.factoryId);
+      const effects = factory ? activeTemplateEffects(factory) : null;
+      const point = factoryCurvePoint(event);
+      let minimumX = 0;
+      let maximumX = 1;
+      let node = null;
+      if (!factory || !effects || effects.curveDragIndex < 0) return;
+      node = effects.curvePoints[effects.curveDragIndex];
+      if (effects.curveDragIndex > 0) {
+        minimumX = effects.curvePoints[effects.curveDragIndex - 1].x + 0.01;
+      }
+      if (effects.curveDragIndex < effects.curvePoints.length - 1) {
+        maximumX = effects.curvePoints[effects.curveDragIndex + 1].x - 0.01;
+      }
+      node.x = clampFactoryValue(point.x / event.currentTarget.width, minimumX, maximumX);
+      node.y = clampFactoryValue(1 - point.y / event.currentTarget.height, 0, 1);
+      effects.curveLut = null;
+      drawFactoryCurve(factory);
+      scheduleFactoryPreview(factory, true);
+      event.preventDefault();
+    }
+
+    /** 完成当前曲线节点拖动并立即刷新最终预览。 */
+    function handleFactoryCurvePointerUp(event) {
+      const factory = getFactory(event.currentTarget.dataset.factoryId);
+      const effects = factory ? activeTemplateEffects(factory) : null;
+      if (!factory || !effects || effects.curveDragIndex < 0) return;
+      effects.curveDragIndex = -1;
+      factory.lastInteractivePreview = 0;
+      scheduleFactoryPreview(factory, false);
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    }
+
+    /** 双击删除中间曲线节点，首尾节点始终保留。 */
+    function handleFactoryCurveDoubleClick(event) {
+      const factory = getFactory(event.currentTarget.dataset.factoryId);
+      const effects = factory ? activeTemplateEffects(factory) : null;
+      const point = factoryCurvePoint(event);
+      let index = -1;
+      if (!factory || !effects) return;
+      index = findFactoryCurvePoint(factory, event.currentTarget, point, 15);
+      if (index <= 0 || index >= effects.curvePoints.length - 1) return;
+      effects.curvePoints.splice(index, 1);
+      effects.curveLut = null;
+      drawFactoryCurve(factory);
+      scheduleFactoryPreview(factory, false);
+      event.preventDefault();
+    }
+
+    /** 为某个 Factory 绑定一次独立的混合、置换与曲线交互。 */
+    function bindFactoryAdjustments(factory) {
+      const panel = $(".factory-adjustments", factory.element);
+      const buttons = panel.querySelectorAll(".blend-segment");
+      const ranges = panel.querySelectorAll(".displacement-range");
+      const curve = $(".factory-curve", panel);
+      let index = 0;
+      for (index = 0; index < buttons.length; index += 1) {
+        buttons[index].addEventListener("click", handleFactoryBlendClick);
+      }
+      for (index = 0; index < ranges.length; index += 1) {
+        ranges[index].addEventListener("input", handleFactoryDisplacementInput);
+      }
+      $(".displacement-toggle", panel).addEventListener("change", handleFactoryDisplacementToggle);
+      $(".reset-curve", panel).addEventListener("click", handleFactoryCurveReset);
+      curve.addEventListener("pointerdown", handleFactoryCurvePointerDown);
+      curve.addEventListener("pointermove", handleFactoryCurvePointerMove);
+      curve.addEventListener("pointerup", handleFactoryCurvePointerUp);
+      curve.addEventListener("pointercancel", handleFactoryCurvePointerUp);
+      curve.addEventListener("dblclick", handleFactoryCurveDoubleClick);
+      updateFactoryAdjustmentUi(factory);
+      drawFactoryCurve(factory);
+    }
+
+    /** 创建给像素渲染使用的离屏画布。 */
+    function createFactoryRenderCanvas(width, height) {
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      return canvas;
+    }
+
+    /** 使用产品灰度和黑白蒙版生成中性灰以外的置换图。 */
+    function buildFactoryDisplacementMap(context, productData, maskData, width, height) {
+      const output = context.createImageData(width, height);
+      let index = 0;
+      let productGray = 0;
+      let maskGray = 0;
+      let maskFactor = 0;
+      let mapValue = 0;
+      for (index = 0; index < output.data.length; index += 4) {
+        productGray = productData.data[index] * .299
+          + productData.data[index + 1] * .587
+          + productData.data[index + 2] * .114;
+        maskGray = maskData.data[index] * .299
+          + maskData.data[index + 1] * .587
+          + maskData.data[index + 2] * .114;
+        maskFactor = clampFactoryValue(maskGray * maskData.data[index + 3] / 65025, 0, 1);
+        mapValue = Math.round(128 * (1 - maskFactor) + productGray * maskFactor);
+        output.data[index] = mapValue;
+        output.data[index + 1] = mapValue;
+        output.data[index + 2] = mapValue;
+        output.data[index + 3] = 255;
+      }
+      return output;
+    }
+
+    /** 对印花执行灰度置换、明暗曲线和蒙版裁切。 */
+    function adjustFactoryPrint(factory, pair, context, printData, productData, maskData, width, height) {
+      const effects = ensureTemplateEffects(pair);
+      const output = context.createImageData(width, height);
+      const useDisplacement = effects.displacementEnabled
+        && (effects.displacementX !== 0 || effects.displacementY !== 0);
+      const mapData = useDisplacement
+        ? buildFactoryDisplacementMap(context, productData, maskData, width, height)
+        : null;
+      const scaleX = useDisplacement ? effects.displacementX * width / pair.base.width : 0;
+      const scaleY = useDisplacement ? effects.displacementY * height / pair.base.height : 0;
+      const curveLut = effects.curveLut || buildFactoryCurveLut(factory, pair);
+      let x = 0;
+      let y = 0;
+      let targetIndex = 0;
+      let mapValue = 128;
+      let sourceX = 0;
+      let sourceY = 0;
+      let x0 = 0;
+      let y0 = 0;
+      let x1 = 0;
+      let y1 = 0;
+      let tx = 0;
+      let ty = 0;
+      let topIndexA = 0;
+      let topIndexB = 0;
+      let bottomIndexA = 0;
+      let bottomIndexB = 0;
+      let channel = 0;
+      let topValue = 0;
+      let bottomValue = 0;
+      let luminance = 0;
+      let mappedLuminance = 0;
+      let luminanceRatio = 1;
+      let maskGray = 0;
+      let maskFactor = 0;
+      for (y = 0; y < height; y += 1) {
+        for (x = 0; x < width; x += 1) {
+          targetIndex = (y * width + x) * 4;
+          if (useDisplacement) mapValue = mapData.data[targetIndex];
+          sourceX = clampFactoryValue(x - (mapValue - 128) / 128 * scaleX, 0, width - 1);
+          sourceY = clampFactoryValue(y - (mapValue - 128) / 128 * scaleY, 0, height - 1);
+          x0 = Math.floor(sourceX);
+          y0 = Math.floor(sourceY);
+          x1 = Math.min(width - 1, x0 + 1);
+          y1 = Math.min(height - 1, y0 + 1);
+          tx = sourceX - x0;
+          ty = sourceY - y0;
+          topIndexA = (y0 * width + x0) * 4;
+          topIndexB = (y0 * width + x1) * 4;
+          bottomIndexA = (y1 * width + x0) * 4;
+          bottomIndexB = (y1 * width + x1) * 4;
+          for (channel = 0; channel < 4; channel += 1) {
+            topValue = printData.data[topIndexA + channel] * (1 - tx)
+              + printData.data[topIndexB + channel] * tx;
+            bottomValue = printData.data[bottomIndexA + channel] * (1 - tx)
+              + printData.data[bottomIndexB + channel] * tx;
+            output.data[targetIndex + channel] = Math.round(topValue * (1 - ty) + bottomValue * ty);
+          }
+          luminance = output.data[targetIndex] * .299
+            + output.data[targetIndex + 1] * .587
+            + output.data[targetIndex + 2] * .114;
+          mappedLuminance = curveLut[Math.round(clampFactoryValue(luminance, 0, 255))];
+          if (luminance > .001) {
+            luminanceRatio = mappedLuminance / luminance;
+            output.data[targetIndex] = Math.round(clampFactoryValue(output.data[targetIndex] * luminanceRatio, 0, 255));
+            output.data[targetIndex + 1] = Math.round(clampFactoryValue(output.data[targetIndex + 1] * luminanceRatio, 0, 255));
+            output.data[targetIndex + 2] = Math.round(clampFactoryValue(output.data[targetIndex + 2] * luminanceRatio, 0, 255));
+          } else {
+            output.data[targetIndex] = mappedLuminance;
+            output.data[targetIndex + 1] = mappedLuminance;
+            output.data[targetIndex + 2] = mappedLuminance;
+          }
+          maskGray = maskData.data[targetIndex] * .299
+            + maskData.data[targetIndex + 1] * .587
+            + maskData.data[targetIndex + 2] * .114;
+          maskFactor = clampFactoryValue(maskGray * maskData.data[targetIndex + 3] / 65025, 0, 1);
+          output.data[targetIndex + 3] = Math.round(output.data[targetIndex + 3] * maskFactor);
+        }
+      }
+      return output;
+    }
+
+    /** 使用正片叠底或线性加深把印花像素合成到产品像素。 */
+    function blendFactoryPixels(pair, context, productData, printData, width, height) {
+      const effects = ensureTemplateEffects(pair);
+      const output = context.createImageData(width, height);
+      let index = 0;
+      let channel = 0;
+      let alpha = 0;
+      let base = 0;
+      let source = 0;
+      let blended = 0;
+      for (index = 0; index < output.data.length; index += 4) {
+        alpha = printData.data[index + 3] / 255;
+        for (channel = 0; channel < 3; channel += 1) {
+          base = productData.data[index + channel];
+          source = printData.data[index + channel];
+          if (effects.blendMode === "linear-burn") blended = Math.max(0, base + source - 255);
+          else blended = base * source / 255;
+          output.data[index + channel] = Math.round(base * (1 - alpha) + blended * alpha);
+        }
+        output.data[index + 3] = productData.data[index + 3];
+      }
+      return output;
+    }
+
+    /** 在指定尺寸内生成一个 Factory 的产品与印花最终合成图。 */
+    function renderFactoryComposite(factory, pair, pattern, width, height) {
+      const productCanvas = createFactoryRenderCanvas(width, height);
+      const maskCanvas = createFactoryRenderCanvas(width, height);
+      const printCanvas = createFactoryRenderCanvas(width, height);
+      const productContext = productCanvas.getContext("2d", { willReadFrequently:true });
+      const maskContext = maskCanvas.getContext("2d", { willReadFrequently:true });
+      const printContext = printCanvas.getContext("2d", { willReadFrequently:true });
+      let geometry = null;
+      let productData = null;
+      let maskData = null;
+      let printData = null;
+      let adjustedPrintData = null;
+      let outputData = null;
+      productContext.imageSmoothingEnabled = true;
+      productContext.imageSmoothingQuality = "high";
+      productContext.drawImage(pair.base.img, 0, 0, width, height);
+      if (!pattern) return productCanvas;
+      if (pair.mask) maskContext.drawImage(pair.mask.img, 0, 0, width, height);
+      else {
+        maskContext.fillStyle = "#fff";
+        maskContext.fillRect(0, 0, width, height);
+      }
+      geometry = patternGeometry(factory, pair, pattern, { x:0, y:0, w:width, h:height });
+      printContext.save();
+      printContext.translate(geometry.cx, geometry.cy);
+      printContext.rotate(factory.transform.rotation);
+      printContext.scale(geometry.scale, geometry.scale);
+      printContext.drawImage(pattern.img, -pattern.width / 2, -pattern.height / 2);
+      printContext.restore();
+      productData = productContext.getImageData(0, 0, width, height);
+      maskData = maskContext.getImageData(0, 0, width, height);
+      printData = printContext.getImageData(0, 0, width, height);
+      adjustedPrintData = adjustFactoryPrint(
+        factory,
+        pair,
+        printContext,
+        printData,
+        productData,
+        maskData,
+        width,
+        height
+      );
+      outputData = blendFactoryPixels(pair, productContext, productData, adjustedPrintData, width, height);
+      productContext.putImageData(outputData, 0, 0);
+      return productCanvas;
     }
 
     function drawPreview(factory) {
@@ -1339,32 +2302,13 @@
       const width = pair.base.width * scale;
       const height = pair.base.height * scale;
       const rect = { x:(canvas.width - width) / 2, y:(canvas.height - height) / 2, w:width, h:height };
+      const renderWidth = Math.max(1, Math.round(rect.w));
+      const renderHeight = Math.max(1, Math.round(rect.h));
       factory.previewRect = rect;
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
-      ctx.drawImage(pair.base.img, rect.x, rect.y, rect.w, rect.h);
+      const composite = renderFactoryComposite(factory, pair, pattern, renderWidth, renderHeight);
+      ctx.drawImage(composite, rect.x, rect.y, rect.w, rect.h);
       if (!pattern) return;
-      const layer = document.createElement("canvas");
-      layer.width = canvas.width;
-      layer.height = canvas.height;
-      const layerCtx = layer.getContext("2d");
-      if (pair.mask) layerCtx.drawImage(alphaMask(pair.mask), rect.x, rect.y, rect.w, rect.h);
-      else {
-        layerCtx.fillStyle = "#fff";
-        layerCtx.fillRect(rect.x, rect.y, rect.w, rect.h);
-      }
-      layerCtx.globalCompositeOperation = "source-in";
       const geometry = patternGeometry(factory, pair, pattern, rect);
-      layerCtx.save();
-      layerCtx.translate(geometry.cx, geometry.cy);
-      layerCtx.rotate(factory.transform.rotation);
-      layerCtx.scale(geometry.scale, geometry.scale);
-      layerCtx.drawImage(pattern.img, -pattern.width / 2, -pattern.height / 2);
-      layerCtx.restore();
-      ctx.save();
-      ctx.globalCompositeOperation = "multiply";
-      ctx.drawImage(layer, 0, 0);
-      ctx.restore();
       drawHandles(factory, ctx, geometry);
     }
 
@@ -1439,43 +2383,23 @@
         const zip = new JSZip();
         const total = valid.length * factory.patterns.length;
         let done = 0;
-        for (let pairIndex = 0; pairIndex < valid.length; pairIndex += 1) {
-          const pair = valid[pairIndex];
-          const folderName = `${String(pairIndex + 1).padStart(2,"0")}_${zipSafeComponent(pair.name, "底图", 60)}`;
+        for (let patternIndex = 0; patternIndex < factory.patterns.length; patternIndex += 1) {
+          const pattern = factory.patterns[patternIndex];
+          const folderName = `${String(patternIndex + 1).padStart(3,"0")}_${zipSafeComponent(stem(pattern.name), "印花", 150)}`;
           const folder = zip.folder(folderName);
           log(`创建 ${folderName}/`);
-          for (let patternIndex = 0; patternIndex < factory.patterns.length; patternIndex += 1) {
-            const pattern = factory.patterns[patternIndex];
-            text.textContent = `${folderName} · ${patternIndex + 1}/${factory.patterns.length}`;
-            const output = document.createElement("canvas");
-            output.width = pair.base.width;
-            output.height = pair.base.height;
-            const outputCtx = output.getContext("2d");
-            outputCtx.drawImage(pair.base.img, 0, 0);
-            const layer = document.createElement("canvas");
-            layer.width = output.width;
-            layer.height = output.height;
-            const layerCtx = layer.getContext("2d");
-            if (pair.mask) layerCtx.drawImage(alphaMask(pair.mask), 0, 0);
-            else {
-              layerCtx.fillStyle = "#fff";
-              layerCtx.fillRect(0, 0, layer.width, layer.height);
-            }
-            layerCtx.globalCompositeOperation = "source-in";
-            const productDiagonal = Math.hypot(pair.base.width, pair.base.height);
-            const patternDiagonal = Math.hypot(pattern.width, pattern.height);
-            const scale = factory.transform.size * productDiagonal / patternDiagonal;
-            layerCtx.save();
-            layerCtx.translate(factory.transform.x * output.width, factory.transform.y * output.height);
-            layerCtx.rotate(factory.transform.rotation);
-            layerCtx.scale(scale, scale);
-            layerCtx.drawImage(pattern.img, -pattern.width / 2, -pattern.height / 2);
-            layerCtx.restore();
-            outputCtx.globalCompositeOperation = "multiply";
-            outputCtx.drawImage(layer, 0, 0);
-            outputCtx.globalCompositeOperation = "source-over";
+          for (let pairIndex = 0; pairIndex < valid.length; pairIndex += 1) {
+            const pair = valid[pairIndex];
+            text.textContent = `${folderName} · 模板 ${pairIndex + 1}/${valid.length}`;
+            const output = renderFactoryComposite(
+              factory,
+              pair,
+              pattern,
+              pair.base.width,
+              pair.base.height
+            );
             const blob = await new Promise(resolve => output.toBlob(resolve, "image/png"));
-            const filename = `${String(patternIndex + 1).padStart(3,"0")}_${zipSafeComponent(stem(pattern.name), "印花", 150)}.png`;
+            const filename = `${String(pairIndex + 1).padStart(2,"0")}_${zipSafeComponent(pair.name, "模板", 150)}.png`;
             folder.file(filename, blob);
             done += 1;
             const value = Math.round(done / total * 100);
@@ -1581,10 +2505,9 @@
         factories = [];
         looseItems = [];
         factorySerial = 0;
-        addFactoryAt(80, 70, await makeDemoOptions("T恤工厂"));
-        addFactoryAt(80, 760, await makeDemoOptions("毛毯工厂"));
+        addFactoryAt(0, 0, await makeDemoOptions("毛毯工厂"));
         focusAll();
-        showToast("已载入两个独立 Factory 演示");
+        showToast("已载入单 Factory 演示");
       } catch (error) {
         showToast(`演示加载失败：${error.message}`, true);
       }
@@ -1620,10 +2543,15 @@
       event.preventDefault();
       viewport.classList.remove("factory-drag-over");
       if (dragPayload?.kind === "factory-template" || event.dataTransfer.getData("text/plain") === "factory-template") {
-        const point = screenToWorld(event.clientX, event.clientY);
-        const factory = addFactoryAt(point.x - 755, point.y - 35);
+        const factoryExisted = factories.length > 0;
+        const factory = addFactoryAt(0, 0);
         dragPayload = null;
-        showToast(`${factory.name} 已创建`);
+        showToast(factoryExisted ? "当前工作区固定为单 Factory" : `${factory.name} 已创建`);
+        return;
+      }
+      if (fixedWorkspace) {
+        dragPayload = null;
+        showToast("请把产品图或蒙版放入右侧模板槽位");
         return;
       }
       if (event.target.closest(".factory,.loose-item")) return;
@@ -1663,6 +2591,7 @@
     });
 
     viewport.addEventListener("wheel", event => {
+      if (fixedWorkspace) return;
       event.preventDefault();
       const rect = viewport.getBoundingClientRect();
       const screenX = event.clientX - rect.left;
@@ -1677,6 +2606,7 @@
     }, { passive:false });
 
     viewport.addEventListener("mousedown", event => {
+      if (fixedWorkspace) return;
       const interactive = event.target.closest(".factory,.loose-item");
       if (event.button === 1 || (event.button === 0 && (spaceDown || !interactive))) {
         event.preventDefault();
@@ -1722,18 +2652,23 @@
             point.x - printDrag.geometry.cx
           ) + Math.PI / 2;
         }
-        drawPreview(factory);
+        updateFactoryTransformUi(factory);
+        scheduleFactoryPreview(factory, true);
       }
     });
 
     window.addEventListener("mouseup", () => {
+      if (printDrag) {
+        const factory = getFactory(printDrag.factoryId);
+        if (factory) scheduleFactoryPreview(factory, false);
+      }
       panning = null;
       factoryMove = null;
       printDrag = null;
       viewport.style.cursor = "";
     });
     window.addEventListener("keydown", event => {
-      if (event.code === "Space" && !["INPUT","TEXTAREA"].includes(document.activeElement.tagName)) {
+      if (!fixedWorkspace && event.code === "Space" && !["INPUT","TEXTAREA"].includes(document.activeElement.tagName)) {
         spaceDown = true;
         event.preventDefault();
         viewport.style.cursor = "grab";
@@ -1760,7 +2695,7 @@
     });
     window.addEventListener("resize", updateView);
 
-    renderAll();
+    addFactoryAt(0, 0);
     updateView();
   </script>
 </body>
